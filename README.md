@@ -51,9 +51,9 @@ The flow is deployed with status **Draft**. It does nothing until you complete t
 
 Complete these steps in the target org after the deployment.
 
-1. **Create the org-wide email address**
-   - Go to Setup → **Organization-Wide Addresses** and add and verify the sender address.
-   - The flow's three email actions send from the address set in each `Send ... Email` element (currently `pilla.jashuva@absyz.com`). If your sender is different, open `Consumption_Tracker`, edit those elements and change the sender address.
+1. **Check the sender**
+   - The emails are sent as the **Default Workflow User** (see step 8), so they come from that user's email address. No org-wide address is needed.
+   - Make sure that user has a valid email address.
 
 2. **Set the custom label values**
    - Go to Setup → **Custom Labels**.
