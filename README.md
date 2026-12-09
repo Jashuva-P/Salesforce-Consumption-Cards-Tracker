@@ -39,13 +39,7 @@ cd Salesforce-Consumption-Cards-Tracker
 sf org login web --alias <alias>
 ```
 
-Deploy the components. Use the manifest if the repo contains one:
-
-```bash
-sf project deploy start --manifest manifest/package.xml --target-org <alias>
-```
-
-or deploy the source folder:
+Deploy the source folder:
 
 ```bash
 sf project deploy start --source-dir force-app --target-org <alias>
