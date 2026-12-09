@@ -29,7 +29,7 @@ Key fields on `Card_Consumption_Tracker__c`:
 - **Sent flags:** `Daily_Email_Sent__c`, `Weekly_Email_Sent__c`, `Monthly_Email_Sent__c`, `Total_Email_Sent__c`
 - **Managed by the flow:** `*_Consumed__c`, `*_Baseline__c`, `Last_Snapshot__c`, `Day_Start__c`, `Week_Start__c`, `Month_Start__c`
 
-> `Total_Threshold_Percent__c` must have enough precision to hold a value such as `85` (for example Number(5,2) or Percent). A Number(3,2) field only holds values up to 9.99.
+> `Total_Threshold_Percent__c` is a Percent(16,2) field. Enter it as a whole percentage, for example `85` for 85%.
 
 ## 1. Pull and deploy from Git
 
