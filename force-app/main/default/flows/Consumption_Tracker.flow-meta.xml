@@ -17,7 +17,65 @@
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <actionCalls>
-        <description>Sends the end-of-day consumption summary (final run only).</description>
+        <description>Sends the Total Entitlement threshold email (separate template) to the threshold alert recipients.</description>
+        <name>Send_Entitlement_Email</name>
+        <label>Send Entitlement Email</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>emailSimple</actionName>
+        <actionType>emailSimple</actionType>
+        <connector>
+            <targetReference>Check_Summary_Email</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>recipientAddresses</name>
+            <value>
+                <collectionElements>
+                    <elementReference>colThresholdRecipients</elementReference>
+                </collectionElements>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>senderType</name>
+            <value>
+                <inputConfiguratorMode>Custom</inputConfiguratorMode>
+                <stringValue>DefaultWorkflowUser</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>composeEmailContent</name>
+            <value>
+                <stringValue>True</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>emailSubject</name>
+            <value>
+                <elementReference>fEntSubject</elementReference>
+                <inputConfiguratorMode>Resource</inputConfiguratorMode>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>emailBody</name>
+            <value>
+                <elementReference>fEntEmailBody</elementReference>
+                <inputConfiguratorMode>Resource</inputConfiguratorMode>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>sendRichBody</name>
+            <value>
+                <booleanValue>true</booleanValue>
+                <inputConfiguratorMode>Resource</inputConfiguratorMode>
+            </value>
+        </inputParameters>
+        <nameSegment>emailSimple</nameSegment>
+        <offset>0</offset>
+        <versionString>2.0.1</versionString>
+    </actionCalls>
+    <actionCalls>
+        <description>Sends the consumption summary for the day(s) that closed on this run.</description>
         <name>Send_Summary_Email</name>
         <label>Send Summary Email</label>
         <locationX>0</locationX>
@@ -40,14 +98,7 @@
             <name>senderType</name>
             <value>
                 <inputConfiguratorMode>Custom</inputConfiguratorMode>
-                <stringValue>CurrentUser</stringValue>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>senderAddress</name>
-            <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
-                <stringValue>pilla.jashuva@absyz.com</stringValue>
+                <stringValue>DefaultWorkflowUser</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
@@ -82,7 +133,7 @@
         <versionString>2.0.1</versionString>
     </actionCalls>
     <actionCalls>
-        <description>Sends the threshold-exceeded email to the recipients in the custom label.</description>
+        <description>Sends the periodic (Daily / Weekly / Monthly) threshold email to the recipients in the custom label.</description>
         <name>Send_Threshold_Email</name>
         <label>Send Threshold Email</label>
         <locationX>0</locationX>
@@ -90,7 +141,7 @@
         <actionName>emailSimple</actionName>
         <actionType>emailSimple</actionType>
         <connector>
-            <targetReference>Check_Final_Email</targetReference>
+            <targetReference>Check_Entitlement_Email</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -105,14 +156,7 @@
             <name>senderType</name>
             <value>
                 <inputConfiguratorMode>Custom</inputConfiguratorMode>
-                <stringValue>CurrentUser</stringValue>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>senderAddress</name>
-            <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
-                <stringValue>pilla.jashuva@absyz.com</stringValue>
+                <stringValue>DefaultWorkflowUser</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
@@ -149,23 +193,45 @@
     <apiVersion>68.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <assignments>
-        <name>Add_Threshold_Row</name>
-        <label>Add Threshold Row</label>
+        <description>Adds ONE row for this card to the periodic email (all breached periods listed in that row), then sets the Sent flag for every periodic threshold that tripped. The row is assigned BEFORE the flags so the trigger formulas still see the old flag values.</description>
+        <name>Add_Periodic_Row</name>
+        <label>Add Periodic Row</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
             <assignToReference>varThresholdBody</assignToReference>
             <operator>Add</operator>
             <value>
-                <elementReference>fThresholdRow</elementReference>
+                <elementReference>fPeriodicRow</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fDailySentNew</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Weekly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fWeeklySentNew</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Monthly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fMonthlySentNew</elementReference>
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Final_Run_Check</targetReference>
+            <targetReference>Total_Check</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>No tracker record for this card. Remember the name and move on (the flow never creates records).</description>
+        <description>No tracker record for this card in the current mode (real or test). Remember the name and move on (the flow never creates records).</description>
         <name>Add_To_Missing</name>
         <label>Add To Missing</label>
         <locationX>0</locationX>
@@ -189,34 +255,27 @@
         </connector>
     </assignments>
     <assignments>
-        <description>Remember the daily consumed value from the previous run (before it is overwritten).</description>
-        <name>Capture_Previous</name>
-        <label>Capture Previous</label>
+        <description>Adds this card to the Total Entitlement email and sets Total_Email_Sent__c.</description>
+        <name>Add_Total_Row</name>
+        <label>Add Total Row</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
-            <assignToReference>varPrevDaily</assignToReference>
-            <operator>Assign</operator>
+            <assignToReference>varEntitlementBody</assignToReference>
+            <operator>Add</operator>
             <value>
-                <elementReference>Get_Tracker.Daily_Consumed__c</elementReference>
+                <elementReference>fEntRow</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
-            <assignToReference>varPrevWeekly</assignToReference>
+            <assignToReference>Get_Tracker.Total_Email_Sent__c</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>Get_Tracker.Weekly_Consumed__c</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>varPrevMonthly</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>Get_Tracker.Monthly_Consumed__c</elementReference>
+                <booleanValue>true</booleanValue>
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Compute_Values</targetReference>
+            <targetReference>Finish_Card</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -268,20 +327,203 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Threshold_Check</targetReference>
+            <targetReference>Rollover_Check</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>Final run on a normal day: add email row, then reset day only.</description>
-        <name>Final_Day_Reset</name>
-        <label>Final - New Day Reset</label>
+        <description>Stores the latest cumulative value and queues the record for the single update.</description>
+        <name>Finish_Card</name>
+        <label>Finish Card</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Last_Snapshot__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Cards.unitsConsumed</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>colToUpdate</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <elementReference>Get_Tracker</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Cards</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Builds the list of 4 runs for the day and reads the test-mode custom label ONCE for the whole interview.</description>
+        <name>Init_Runs</name>
+        <label>Init Runs</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varRunList</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <numberValue>1.0</numberValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRunList</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <numberValue>2.0</numberValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRunList</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <numberValue>3.0</numberValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRunList</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <numberValue>4.0</numberValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varIsTestMode</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fIsTestMode</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Loop_Runs</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Entitlement renewed (fReset). Re-arms all four Email Sent flags.</description>
+        <name>Rearm_Renewal</name>
+        <label>Rearm - Entitlement Renewal</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Weekly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Monthly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Total_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Periodic_Check</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Total usage dropped below threshold minus hysteresis. Re-arms Total_Email_Sent__c.</description>
+        <name>Rearm_Total</name>
+        <label>Rearm - Total Threshold</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Total_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Periodic_Check</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Clears per-run state so the next run starts clean, then goes to the next run.</description>
+        <name>Reset_Cycle</name>
+        <label>Reset Cycle</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>colToUpdate</assignToReference>
+            <operator>RemoveAll</operator>
+            <value>
+                <elementReference>colToUpdate</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varThresholdBody</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varEmpty</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varEntitlementBody</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varEmpty</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varSummaryBody</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varEmpty</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varMissingCards</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varEmpty</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varClosedDate</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varEmptyDate</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Loop_Runs</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Today moved past Day_Start. Adds the closed-day email row (before the reset), resets the day and re-arms Daily_Email_Sent__c.</description>
+        <name>Roll_Day</name>
+        <label>Roll - New Day</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
             <assignToReference>varSummaryBody</assignToReference>
             <operator>Add</operator>
             <value>
-                <elementReference>fSummaryRow</elementReference>
+                <elementReference>fSummaryRowClosed</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varClosedDate</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fClosedDateNext</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -298,21 +540,56 @@
                 <numberValue>0.0</numberValue>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Day_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varRunDate</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Week_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fWeekStartInit</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Month_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fMonthStartInit</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Finish_Card</targetReference>
+            <targetReference>Rearm_Check</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>Final run on the 1st of a month: add email row, then reset day, week and month.</description>
-        <name>Final_Month_Reset</name>
-        <label>Final - New Month Reset</label>
+        <description>A new month started. Adds the closed-day email row, resets day, week and month, and re-arms Daily, Weekly and Monthly Email Sent flags.</description>
+        <name>Roll_Month</name>
+        <label>Roll - New Month</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
             <assignToReference>varSummaryBody</assignToReference>
             <operator>Add</operator>
             <value>
-                <elementReference>fSummaryRow</elementReference>
+                <elementReference>fSummaryRowClosed</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varClosedDate</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fClosedDateNext</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -357,21 +634,70 @@
                 <numberValue>0.0</numberValue>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Day_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varRunDate</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Week_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fWeekStart</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Month_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fMonthStart</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Weekly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Monthly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Finish_Card</targetReference>
+            <targetReference>Rearm_Check</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>Final run on a Monday: add email row, then reset day and week.</description>
-        <name>Final_Week_Reset</name>
-        <label>Final - New Week Reset</label>
+        <description>A new week started. Adds the closed-day email row, resets day and week, and re-arms Daily and Weekly Email Sent flags.</description>
+        <name>Roll_Week</name>
+        <label>Roll - New Week</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
             <assignToReference>varSummaryBody</assignToReference>
             <operator>Add</operator>
             <value>
-                <elementReference>fSummaryRow</elementReference>
+                <elementReference>fSummaryRowClosed</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varClosedDate</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fClosedDateNext</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -402,133 +728,124 @@
                 <numberValue>0.0</numberValue>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Day_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varRunDate</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Week_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fWeekStart</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Month_Start__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>fMonthStartInit</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>Get_Tracker.Weekly_Email_Sent__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Finish_Card</targetReference>
+            <targetReference>Rearm_Check</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>Stores the latest cumulative value and queues the record for the single update.</description>
-        <name>Finish_Card</name>
-        <label>Finish Card</label>
+        <description>Captures the current date once for this run so every card in the run uses the same date.</description>
+        <name>Set_Run_Date</name>
+        <label>Set Run Date</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
-            <assignToReference>Get_Tracker.Last_Snapshot__c</assignToReference>
+            <assignToReference>varRunDate</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>Cards.unitsConsumed</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>colToUpdate</assignToReference>
-            <operator>Add</operator>
-            <value>
-                <elementReference>Get_Tracker</elementReference>
+                <elementReference>$Flow.CurrentDate</elementReference>
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Cards</targetReference>
+            <targetReference>Daily_Recipient_Splitter</targetReference>
         </connector>
     </assignments>
     <assignments>
-        <description>Builds the list of 4 runs for the day.</description>
-        <name>Init_Runs</name>
-        <label>Init Runs</label>
+        <description>No period closed on this run. Only fills period start dates that are still blank (first run after deployment or new record).</description>
+        <name>Set_Start_Dates</name>
+        <label>Set Start Dates</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
-            <assignToReference>varRunList</assignToReference>
-            <operator>Add</operator>
+            <assignToReference>Get_Tracker.Day_Start__c</assignToReference>
+            <operator>Assign</operator>
             <value>
-                <numberValue>1.0</numberValue>
+                <elementReference>fDayStartInit</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
-            <assignToReference>varRunList</assignToReference>
-            <operator>Add</operator>
+            <assignToReference>Get_Tracker.Week_Start__c</assignToReference>
+            <operator>Assign</operator>
             <value>
-                <numberValue>2.0</numberValue>
+                <elementReference>fWeekStartInit</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
-            <assignToReference>varRunList</assignToReference>
-            <operator>Add</operator>
+            <assignToReference>Get_Tracker.Month_Start__c</assignToReference>
+            <operator>Assign</operator>
             <value>
-                <numberValue>3.0</numberValue>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>varRunList</assignToReference>
-            <operator>Add</operator>
-            <value>
-                <numberValue>4.0</numberValue>
+                <elementReference>fMonthStartInit</elementReference>
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Loop_Runs</targetReference>
+            <targetReference>Rearm_Check</targetReference>
         </connector>
     </assignments>
-    <assignments>
-        <description>Clears per-run state so the next run starts clean, then goes to the next run.</description>
-        <name>Reset_Cycle</name>
-        <label>Reset Cycle</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <assignmentItems>
-            <assignToReference>colToUpdate</assignToReference>
-            <operator>RemoveAll</operator>
-            <value>
-                <elementReference>colToUpdate</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>varThresholdBody</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>varEmpty</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>varMissingCards</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>varEmpty</elementReference>
-            </value>
-        </assignmentItems>
-        <connector>
-            <targetReference>Loop_Runs</targetReference>
-        </connector>
-    </assignments>
+    <constants>
+        <description>Hysteresis buffer in percentage points. Total_Email_Sent__c is only re-armed once total usage falls below (Total_Threshold_Percent__c - this value), so fluctuating cards (e.g. storage) do not flap.</description>
+        <name>cTotalHysteresis</name>
+        <dataType>Number</dataType>
+        <value>
+            <numberValue>3.0</numberValue>
+        </value>
+    </constants>
     <decisions>
-        <name>Check_Final_Email</name>
-        <label>Check Final Email</label>
+        <name>Check_Entitlement_Email</name>
+        <label>Check Entitlement Email</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Reset_Cycle</targetReference>
+            <targetReference>Check_Summary_Email</targetReference>
         </defaultConnector>
-        <defaultConnectorLabel>Not Final Run</defaultConnectorLabel>
+        <defaultConnectorLabel>No Entitlement Rows</defaultConnectorLabel>
         <rules>
-            <name>Send_Summary</name>
+            <name>Has_Entitlement_Rows</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>fIsFinalRun</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>varSummaryBody</leftValueReference>
+                <leftValueReference>varEntitlementBody</leftValueReference>
                 <operator>IsNull</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Send_Summary_Email</targetReference>
+                <targetReference>Send_Entitlement_Email</targetReference>
             </connector>
-            <label>Send Summary</label>
+            <label>Has Entitlement Rows</label>
         </rules>
     </decisions>
     <decisions>
@@ -551,18 +868,45 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Daily_Recipient_Splitter</targetReference>
+                <targetReference>Set_Run_Date</targetReference>
             </connector>
             <label>Has Cards</label>
         </rules>
     </decisions>
     <decisions>
+        <description>Sends the summary on whichever run closed a day for at least one active card.</description>
+        <name>Check_Summary_Email</name>
+        <label>Check Summary Email</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Reset_Cycle</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Summary Rows</defaultConnectorLabel>
+        <rules>
+            <name>Send_Summary</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>varSummaryBody</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Send_Summary_Email</targetReference>
+            </connector>
+            <label>Send Summary</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Sends the periodic (Daily / Weekly / Monthly) email only if at least one card triggered it in this run.</description>
         <name>Check_Threshold_Email</name>
         <label>Check Threshold Email</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Check_Final_Email</targetReference>
+            <targetReference>Check_Entitlement_Email</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>No Threshold Rows</defaultConnectorLabel>
         <rules>
@@ -579,76 +923,6 @@
                 <targetReference>Send_Threshold_Email</targetReference>
             </connector>
             <label>Has Threshold Rows</label>
-        </rules>
-    </decisions>
-    <decisions>
-        <description>Branch 2: end-of-day summary and rollover. Only the final (4th) run takes a Final outcome.</description>
-        <name>Final_Run_Check</name>
-        <label>Final Run Check</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <defaultConnector>
-            <targetReference>Finish_Card</targetReference>
-        </defaultConnector>
-        <defaultConnectorLabel>Not Final Run</defaultConnectorLabel>
-        <rules>
-            <name>Final_New_Month</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>fIsFinalRun</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>fIsMonthStart</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Final_Month_Reset</targetReference>
-            </connector>
-            <label>Final - New Month</label>
-        </rules>
-        <rules>
-            <name>Final_New_Week</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>fIsFinalRun</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>fIsMonday</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Final_Week_Reset</targetReference>
-            </connector>
-            <label>Final - New Week</label>
-        </rules>
-        <rules>
-            <name>Final_Normal_Day</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>fIsFinalRun</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Final_Day_Reset</targetReference>
-            </connector>
-            <label>Final - Normal Day</label>
         </rules>
     </decisions>
     <decisions>
@@ -678,29 +952,152 @@
         </rules>
     </decisions>
     <decisions>
-        <description>Branch 1: threshold email. True only on the run where the daily consumption crosses the card&apos;s threshold.</description>
-        <name>Threshold_Check</name>
-        <label>Threshold Check</label>
+        <description>Periodic email trigger (Daily / Weekly / Monthly): active, switch on, limit set, consumption above limit, and Sent flag false. One row per card no matter how many periods tripped.</description>
+        <name>Periodic_Check</name>
+        <label>Periodic Check</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Final_Run_Check</targetReference>
+            <targetReference>Total_Check</targetReference>
         </defaultConnector>
-        <defaultConnectorLabel>Not Crossed</defaultConnectorLabel>
+        <defaultConnectorLabel>No Periodic Breach</defaultConnectorLabel>
         <rules>
-            <name>Crossed</name>
+            <name>Periodic_Hit</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>fThresholdCrossed</leftValueReference>
+                <leftValueReference>fPeriodicTrig</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>true</booleanValue>
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Add_Threshold_Row</targetReference>
+                <targetReference>Add_Periodic_Row</targetReference>
             </connector>
-            <label>Crossed</label>
+            <label>Periodic Hit</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Re-arming. Runs after the period rollover and before any alert is evaluated. (1) Entitlement renewal re-arms all four flags. (2) Total flag re-arms once usage drops below threshold minus hysteresis.</description>
+        <name>Rearm_Check</name>
+        <label>Rearm Check</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Periodic_Check</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Re-arm</defaultConnectorLabel>
+        <rules>
+            <name>Entitlement_Renewed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fReset</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Rearm_Renewal</targetReference>
+            </connector>
+            <label>Entitlement Renewed</label>
+        </rules>
+        <rules>
+            <name>Total_Dropped</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fTotalRearm</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Rearm_Total</targetReference>
+            </connector>
+            <label>Total Dropped</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Runs on EVERY run (not only the 4th). Compares the tracker period start dates with the current date; the first run that sees a new period closes the old one and re-arms the matching Sent flags.</description>
+        <name>Rollover_Check</name>
+        <label>Rollover Check</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Set_Start_Dates</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Rollover</defaultConnectorLabel>
+        <rules>
+            <name>Month_Closed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fMonthClosed</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Roll_Month</targetReference>
+            </connector>
+            <label>New Month</label>
+        </rules>
+        <rules>
+            <name>Week_Closed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fWeekClosed</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Roll_Week</targetReference>
+            </connector>
+            <label>New Week</label>
+        </rules>
+        <rules>
+            <name>Day_Closed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fDayClosed</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Roll_Day</targetReference>
+            </connector>
+            <label>New Day</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Total Entitlement trigger: active, Total_Email_Enabled__c on, Total_Threshold_Percent__c set and above 0, total usage % at or above it, and Total_Email_Sent__c false (or test mode).</description>
+        <name>Total_Check</name>
+        <label>Total Check</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Finish_Card</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Total Breach</defaultConnectorLabel>
+        <rules>
+            <name>Total_Hit</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fEntTrig</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Add_Total_Row</targetReference>
+            </connector>
+            <label>Total Hit</label>
         </rules>
     </decisions>
     <decisions>
@@ -723,12 +1120,18 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Capture_Previous</targetReference>
+                <targetReference>Compute_Values</targetReference>
             </connector>
             <label>Found</label>
         </rules>
     </decisions>
     <environments>Default</environments>
+    <formulas>
+        <description>Comma list of the periodic thresholds that tripped on this card in this run (used in the single periodic row).</description>
+        <name>fBreachedText</name>
+        <dataType>String</dataType>
+        <expression>IF({!fDailyTrig}, &quot;Daily&quot;, &quot;&quot;) &amp; IF({!fWeeklyTrig}, IF({!fDailyTrig}, &quot;, &quot;, &quot;&quot;) &amp; &quot;Weekly&quot;, &quot;&quot;) &amp; IF({!fMonthlyTrig}, IF(OR({!fDailyTrig}, {!fWeeklyTrig}), &quot;, &quot;, &quot;&quot;) &amp; &quot;Monthly&quot;, &quot;&quot;)</expression>
+    </formulas>
     <formulas>
         <name>fCardNear</name>
         <dataType>Boolean</dataType>
@@ -752,16 +1155,37 @@
         <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 16px 12px&apos;&gt;&lt;table class=&apos;card&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;border:1px solid #d9d9e6;border-radius:10px;border-collapse:separate;background-color:#ffffff&apos;&gt;&lt;tr&gt;&lt;td class=&apos;card-pad&apos; style=&apos;padding:16px 16px 4px 16px&apos;&gt;&lt;table cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos;&gt;&lt;tr&gt;&lt;td valign=&apos;top&apos;&gt;&lt;div class=&apos;t-title name&apos; style=&apos;font-size:19px;line-height:24px;font-weight:bold;color:#14335f;word-break:break-word&apos;&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/div&gt;&lt;/td&gt;&lt;td valign=&apos;top&apos; align=&apos;right&apos; style=&apos;padding-left:8px;white-space:nowrap&apos;&gt;&quot; &amp; {!fStatusPill} &amp; &quot;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:13px;color:#5b6676;margin-top:4px&apos;&gt;Consumption overview &amp;middot; &lt;b style=&apos;color:&quot; &amp; {!fStatusColor} &amp; &quot;&apos;&gt;&quot; &amp; {!fStatusText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
+        <name>fClosedDateEff</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!varClosedDate}), {!varRunDate} - 1, {!varClosedDate})</expression>
+    </formulas>
+    <formulas>
+        <description>Remembers the date of the first closed day found on this run (for the summary title).</description>
+        <name>fClosedDateNext</name>
+        <dataType>Date</dataType>
+        <expression>IF({!fDayClosed}, IF(ISBLANK({!varClosedDate}), {!Get_Tracker.Day_Start__c}, {!varClosedDate}), {!varClosedDate})</expression>
+    </formulas>
+    <formulas>
+        <name>fDailyAbsFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fDailyAbsTxt})&gt;=10, LEFT({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-9) &amp; &quot;,&quot; &amp; MID({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyAbsTxt},3), IF(LEN({!fDailyAbsTxt})&gt;=7, LEFT({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-6) &amp; &quot;,&quot; &amp; MID({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyAbsTxt},3), IF(LEN({!fDailyAbsTxt})&gt;=4, LEFT({!fDailyAbsTxt},LEN({!fDailyAbsTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyAbsTxt},3), {!fDailyAbsTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fDailyAbsTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(ABS(BLANKVALUE({!Get_Tracker.Daily_Consumed__c},0)),0))</expression>
+    </formulas>
+    <formulas>
         <name>fDailyBase</name>
         <dataType>Number</dataType>
         <expression>IF({!fReset}, 0, IF(ISBLANK({!Get_Tracker.Daily_Baseline__c}), {!Cards.unitsConsumed}, {!Get_Tracker.Daily_Baseline__c}))</expression>
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>TEMPLATE: Today tile (label, value / limit, mini bar, percent line).</description>
+        <description>Today row: picks the point-in-time or the cumulative layout.</description>
         <name>fDailyCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;Today&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fDailyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fDailyFmt} &amp; IF({!fDailyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fDailyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fDailyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fDailyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fDailyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fDailyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fDailyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fDailyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fDailyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>IF({!fIsPit}, {!fDailyPitCell}, {!fDailyStdCell})</expression>
     </formulas>
     <formulas>
         <name>fDailyColor</name>
@@ -775,21 +1199,15 @@
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>True when this run pushed daily consumption above its threshold (previous run was at or below). Active cards with a limit only.</description>
-        <name>fDailyCrossed</name>
-        <dataType>Boolean</dataType>
-        <expression>AND({!Get_Tracker.Is_Active__c}, {!fDailyHasLimit}, BLANKVALUE({!varPrevDaily}, 0) &lt;= {!Get_Tracker.Daily_Threshold__c}, BLANKVALUE({!Get_Tracker.Daily_Consumed__c},0) &gt; {!Get_Tracker.Daily_Threshold__c})</expression>
-    </formulas>
-    <formulas>
         <name>fDailyFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fDailyTxt})&gt;=10, LEFT({!fDailyTxt},LEN({!fDailyTxt})-9) &amp; &quot;,&quot; &amp; MID({!fDailyTxt},LEN({!fDailyTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fDailyTxt},LEN({!fDailyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyTxt},3), IF(LEN({!fDailyTxt})&gt;=7, LEFT({!fDailyTxt},LEN({!fDailyTxt})-6) &amp; &quot;,&quot; &amp; MID({!fDailyTxt},LEN({!fDailyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyTxt},3), IF(LEN({!fDailyTxt})&gt;=4, LEFT({!fDailyTxt},LEN({!fDailyTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyTxt},3), {!fDailyTxt})))</expression>
     </formulas>
     <formulas>
-        <description>A threshold of blank or 0 means no limit.</description>
+        <description>A threshold of blank or 0 means no limit. Point-in-time cards never use period limits.</description>
         <name>fDailyHasLimit</name>
         <dataType>Boolean</dataType>
-        <expression>IF(ISBLANK({!Get_Tracker.Daily_Threshold__c}), false, {!Get_Tracker.Daily_Threshold__c} &gt; 0)</expression>
+        <expression>IF({!fIsPit}, false, IF(ISBLANK({!Get_Tracker.Daily_Threshold__c}), false, {!Get_Tracker.Daily_Threshold__c} &gt; 0))</expression>
     </formulas>
     <formulas>
         <name>fDailyOver</name>
@@ -804,6 +1222,30 @@
         <scale>4</scale>
     </formulas>
     <formulas>
+        <description>TEMPLATE: Today tile for point-in-time cards: signed net change, no limit bar.</description>
+        <name>fDailyPitCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;Today&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fDailySign} &amp; {!fDailyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>Value to store in Daily_Email_Sent__c: stays true if already true, becomes true when Daily tripped now.</description>
+        <name>fDailySentNew</name>
+        <dataType>Boolean</dataType>
+        <expression>OR({!Get_Tracker.Daily_Email_Sent__c}, {!fDailyTrig})</expression>
+    </formulas>
+    <formulas>
+        <description>Sign shown in front of a net change.</description>
+        <name>fDailySign</name>
+        <dataType>String</dataType>
+        <expression>IF(ROUND(BLANKVALUE({!Get_Tracker.Daily_Consumed__c},0),0) &gt; 0, &quot;+&quot;, IF(ROUND(BLANKVALUE({!Get_Tracker.Daily_Consumed__c},0),0) &lt; 0, &quot;&amp;minus;&quot;, &quot;&quot;))</expression>
+    </formulas>
+    <formulas>
+        <description>TEMPLATE: Today tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
+        <name>fDailyStdCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;Today&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fDailyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fDailyFmt} &amp; IF({!fDailyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fDailyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fDailyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fDailyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fDailyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fDailyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fDailyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fDailyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fDailyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
         <name>fDailyThrFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fDailyThrTxt})&gt;=10, LEFT({!fDailyThrTxt},LEN({!fDailyThrTxt})-9) &amp; &quot;,&quot; &amp; MID({!fDailyThrTxt},LEN({!fDailyThrTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fDailyThrTxt},LEN({!fDailyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyThrTxt},3), IF(LEN({!fDailyThrTxt})&gt;=7, LEFT({!fDailyThrTxt},LEN({!fDailyThrTxt})-6) &amp; &quot;,&quot; &amp; MID({!fDailyThrTxt},LEN({!fDailyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyThrTxt},3), IF(LEN({!fDailyThrTxt})&gt;=4, LEFT({!fDailyThrTxt},LEN({!fDailyThrTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fDailyThrTxt},3), {!fDailyThrTxt})))</expression>
@@ -814,14 +1256,32 @@
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Daily_Threshold__c},0),0))</expression>
     </formulas>
     <formulas>
+        <description>Daily alert trigger: active, Daily_Email_Enabled__c on, over its limit, and Daily_Email_Sent__c false.</description>
+        <name>fDailyTrig</name>
+        <dataType>Boolean</dataType>
+        <expression>AND({!Get_Tracker.Is_Active__c}, {!Get_Tracker.Daily_Email_Enabled__c}, {!fDailyOver}, NOT({!Get_Tracker.Daily_Email_Sent__c}))</expression>
+    </formulas>
+    <formulas>
         <name>fDailyTxt</name>
         <dataType>String</dataType>
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Daily_Consumed__c},0),0))</expression>
     </formulas>
     <formulas>
+        <description>Date of this run, used in the threshold email.</description>
         <name>fDateText</name>
         <dataType>String</dataType>
-        <expression>CASE(WEEKDAY({!$Flow.CurrentDate}),1,&quot;Sunday&quot;,2,&quot;Monday&quot;,3,&quot;Tuesday&quot;,4,&quot;Wednesday&quot;,5,&quot;Thursday&quot;,6,&quot;Friday&quot;,&quot;Saturday&quot;) &amp; &quot;, &quot; &amp; CASE(MONTH({!$Flow.CurrentDate}),1,&quot;January&quot;,2,&quot;February&quot;,3,&quot;March&quot;,4,&quot;April&quot;,5,&quot;May&quot;,6,&quot;June&quot;,7,&quot;July&quot;,8,&quot;August&quot;,9,&quot;September&quot;,10,&quot;October&quot;,11,&quot;November&quot;,&quot;December&quot;) &amp; &quot; &quot; &amp; TEXT(DAY({!$Flow.CurrentDate})) &amp; &quot;, &quot; &amp; TEXT(YEAR({!$Flow.CurrentDate}))</expression>
+        <expression>CASE(WEEKDAY({!varRunDate}),1,&quot;Sunday&quot;,2,&quot;Monday&quot;,3,&quot;Tuesday&quot;,4,&quot;Wednesday&quot;,5,&quot;Thursday&quot;,6,&quot;Friday&quot;,&quot;Saturday&quot;) &amp; &quot;, &quot; &amp; CASE(MONTH({!varRunDate}),1,&quot;January&quot;,2,&quot;February&quot;,3,&quot;March&quot;,4,&quot;April&quot;,5,&quot;May&quot;,6,&quot;June&quot;,7,&quot;July&quot;,8,&quot;August&quot;,9,&quot;September&quot;,10,&quot;October&quot;,11,&quot;November&quot;,&quot;December&quot;) &amp; &quot; &quot; &amp; TEXT(DAY({!varRunDate})) &amp; &quot;, &quot; &amp; TEXT(YEAR({!varRunDate}))</expression>
+    </formulas>
+    <formulas>
+        <description>True when today is after the stored day start. Blank start date = not closed (it is initialised instead).</description>
+        <name>fDayClosed</name>
+        <dataType>Boolean</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Day_Start__c}), false, {!Get_Tracker.Day_Start__c} &lt; {!varRunDate})</expression>
+    </formulas>
+    <formulas>
+        <name>fDayStartInit</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Day_Start__c}), {!varRunDate}, {!Get_Tracker.Day_Start__c})</expression>
     </formulas>
     <formulas>
         <name>fDisplayName</name>
@@ -829,20 +1289,56 @@
         <expression>IF(ISBLANK({!Get_Tracker.Card_Name__c}), {!Get_Tracker.Card_API_Name__c}, {!Get_Tracker.Card_Name__c})</expression>
     </formulas>
     <formulas>
-        <description>True on the 4th iteration of the run loop (end-of-day run).</description>
-        <name>fIsFinalRun</name>
-        <dataType>Boolean</dataType>
-        <expression>{!Loop_Runs} = 4</expression>
+        <description>TEMPLATE: one-line banner placed above the card in the Total Entitlement email.</description>
+        <name>fEntBanner</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 6px 12px&apos;&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:13px;line-height:20px;color:#111111&apos;&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; has used &lt;b style=&apos;color:#b3261e&apos;&gt;&quot; &amp; {!fTotalPctTxt} &amp; &quot;%&lt;/b&gt; of its entitlement (alert level &quot; &amp; TEXT(ROUND(BLANKVALUE({!Get_Tracker.Total_Threshold_Percent__c},0), 2)) &amp; &quot;%).&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
-        <name>fIsMonday</name>
-        <dataType>Boolean</dataType>
-        <expression>WEEKDAY(TODAY()) = 2</expression>
+        <name>fEntEmailBody</name>
+        <dataType>String</dataType>
+        <expression>{!fEntHeader} &amp; {!varEntitlementBody} &amp; {!fEntFooter}</expression>
     </formulas>
     <formulas>
-        <name>fIsMonthStart</name>
+        <description>TEMPLATE: footer of the Total Entitlement email. Closes the main table and wrapper.</description>
+        <name>fEntFooter</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated alert from Consumption Tracker &amp;middot; Sent when a card&amp;#39;s total consumption reaches its configured entitlement threshold.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>TEMPLATE: title, intro and legend (Total Entitlement email).</description>
+        <name>fEntHeader</name>
+        <dataType>String</dataType>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18&apos;&gt;&amp;#9888; Total Entitlement Threshold Alert&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;reached their configured total entitlement threshold&lt;/b&gt;.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>Row for the Total Entitlement email: banner plus the full card.</description>
+        <name>fEntRow</name>
+        <dataType>String</dataType>
+        <expression>{!fEntBanner} &amp; {!fCardRow}</expression>
+    </formulas>
+    <formulas>
+        <name>fEntSubject</name>
+        <dataType>String</dataType>
+        <expression>{!fTestPrefix} &amp; &quot;Total Entitlement Threshold Alert - &quot; &amp; {!fDateText}</expression>
+    </formulas>
+    <formulas>
+        <description>Total Entitlement trigger: active, Total_Email_Enabled__c on, Total_Threshold_Percent__c set and above 0, total usage % at or above it, and Total_Email_Sent__c false.</description>
+        <name>fEntTrig</name>
         <dataType>Boolean</dataType>
-        <expression>DAY(TODAY()) = 1</expression>
+        <expression>AND({!Get_Tracker.Is_Active__c}, {!Get_Tracker.Total_Email_Enabled__c}, {!fTotalHasLimit}, {!fTotalHasEnt}, {!fTotalPct} &gt;= {!Get_Tracker.Total_Threshold_Percent__c}, NOT({!Get_Tracker.Total_Email_Sent__c}))</expression>
+    </formulas>
+    <formulas>
+        <description>True when the custom label Credit_Consumption_Tracker_Test_Mode has the value true. Read once per interview into varIsTestMode.</description>
+        <name>fIsTestMode</name>
+        <dataType>Boolean</dataType>
+        <expression>LOWER(TRIM({!$Label.Credit_Consumption_Tracker_Test_Mode})) = &quot;true&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>True for point-in-time cards (e.g. Data Storage) where the value can go down. Unchecked = cumulative card.</description>
+        <name>fIsPit</name>
+        <dataType>Boolean</dataType>
+        <expression>{!Get_Tracker.Is_Point_In_Time__c} = true</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: setup-needed note for cards without a tracker record.</description>
@@ -851,16 +1347,31 @@
         <expression>IF(ISBLANK({!varMissingCards}), &quot;&quot;, &quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 16px 12px&apos;&gt;&lt;div style=&apos;background-color:#fff4e0;border-left:5px solid #dd7a01;border-radius:4px;padding:12px 14px;font-size:14px;line-height:21px;color:#6b3f00&apos;&gt;&lt;b&gt;Setup needed:&lt;/b&gt; no tracker record exists for &quot; &amp; LEFT({!varMissingCards}, LEN({!varMissingCards}) - 2) &amp; &quot;. Create one in the Card Consumption Tracker custom setting to include it.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;)</expression>
     </formulas>
     <formulas>
+        <name>fMonthClosed</name>
+        <dataType>Boolean</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Month_Start__c}), false, {!Get_Tracker.Month_Start__c} &lt; {!fMonthStart})</expression>
+    </formulas>
+    <formulas>
+        <name>fMonthlyAbsFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fMonthlyAbsTxt})&gt;=10, LEFT({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-9) &amp; &quot;,&quot; &amp; MID({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyAbsTxt},3), IF(LEN({!fMonthlyAbsTxt})&gt;=7, LEFT({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-6) &amp; &quot;,&quot; &amp; MID({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyAbsTxt},3), IF(LEN({!fMonthlyAbsTxt})&gt;=4, LEFT({!fMonthlyAbsTxt},LEN({!fMonthlyAbsTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyAbsTxt},3), {!fMonthlyAbsTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fMonthlyAbsTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(ABS(BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0)),0))</expression>
+    </formulas>
+    <formulas>
         <name>fMonthlyBase</name>
         <dataType>Number</dataType>
         <expression>IF({!fReset}, 0, IF(ISBLANK({!Get_Tracker.Monthly_Baseline__c}), {!Cards.unitsConsumed}, {!Get_Tracker.Monthly_Baseline__c}))</expression>
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>TEMPLATE: This month tile (label, value / limit, mini bar, percent line).</description>
+        <description>This month row: picks the point-in-time or the cumulative layout.</description>
         <name>fMonthlyCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This month&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fMonthlyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fMonthlyFmt} &amp; IF({!fMonthlyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fMonthlyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fMonthlyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fMonthlyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fMonthlyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fMonthlyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fMonthlyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fMonthlyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fMonthlyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>IF({!fIsPit}, {!fMonthlyPitCell}, {!fMonthlyStdCell})</expression>
     </formulas>
     <formulas>
         <name>fMonthlyColor</name>
@@ -874,21 +1385,15 @@
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>True when this run pushed monthly consumption above its threshold (previous run was at or below). Active cards with a limit only.</description>
-        <name>fMonthlyCrossed</name>
-        <dataType>Boolean</dataType>
-        <expression>AND({!Get_Tracker.Is_Active__c}, {!fMonthlyHasLimit}, BLANKVALUE({!varPrevMonthly}, 0) &lt;= {!Get_Tracker.Monthly_Threshold__c}, BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0) &gt; {!Get_Tracker.Monthly_Threshold__c})</expression>
-    </formulas>
-    <formulas>
         <name>fMonthlyFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fMonthlyTxt})&gt;=10, LEFT({!fMonthlyTxt},LEN({!fMonthlyTxt})-9) &amp; &quot;,&quot; &amp; MID({!fMonthlyTxt},LEN({!fMonthlyTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fMonthlyTxt},LEN({!fMonthlyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyTxt},3), IF(LEN({!fMonthlyTxt})&gt;=7, LEFT({!fMonthlyTxt},LEN({!fMonthlyTxt})-6) &amp; &quot;,&quot; &amp; MID({!fMonthlyTxt},LEN({!fMonthlyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyTxt},3), IF(LEN({!fMonthlyTxt})&gt;=4, LEFT({!fMonthlyTxt},LEN({!fMonthlyTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyTxt},3), {!fMonthlyTxt})))</expression>
     </formulas>
     <formulas>
-        <description>A threshold of blank or 0 means no limit.</description>
+        <description>A threshold of blank or 0 means no limit. Point-in-time cards never use period limits.</description>
         <name>fMonthlyHasLimit</name>
         <dataType>Boolean</dataType>
-        <expression>IF(ISBLANK({!Get_Tracker.Monthly_Threshold__c}), false, {!Get_Tracker.Monthly_Threshold__c} &gt; 0)</expression>
+        <expression>IF({!fIsPit}, false, IF(ISBLANK({!Get_Tracker.Monthly_Threshold__c}), false, {!Get_Tracker.Monthly_Threshold__c} &gt; 0))</expression>
     </formulas>
     <formulas>
         <name>fMonthlyOver</name>
@@ -903,6 +1408,30 @@
         <scale>4</scale>
     </formulas>
     <formulas>
+        <description>TEMPLATE: This month tile for point-in-time cards: signed net change, no limit bar.</description>
+        <name>fMonthlyPitCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This month&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fMonthlySign} &amp; {!fMonthlyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>Value to store in Monthly_Email_Sent__c: stays true if already true, becomes true when Monthly tripped now.</description>
+        <name>fMonthlySentNew</name>
+        <dataType>Boolean</dataType>
+        <expression>OR({!Get_Tracker.Monthly_Email_Sent__c}, {!fMonthlyTrig})</expression>
+    </formulas>
+    <formulas>
+        <description>Sign shown in front of a net change.</description>
+        <name>fMonthlySign</name>
+        <dataType>String</dataType>
+        <expression>IF(ROUND(BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0),0) &gt; 0, &quot;+&quot;, IF(ROUND(BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0),0) &lt; 0, &quot;&amp;minus;&quot;, &quot;&quot;))</expression>
+    </formulas>
+    <formulas>
+        <description>TEMPLATE: This month tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
+        <name>fMonthlyStdCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This month&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fMonthlyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fMonthlyFmt} &amp; IF({!fMonthlyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fMonthlyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fMonthlyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fMonthlyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fMonthlyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fMonthlyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fMonthlyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fMonthlyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fMonthlyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
         <name>fMonthlyThrFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fMonthlyThrTxt})&gt;=10, LEFT({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-9) &amp; &quot;,&quot; &amp; MID({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyThrTxt},3), IF(LEN({!fMonthlyThrTxt})&gt;=7, LEFT({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-6) &amp; &quot;,&quot; &amp; MID({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyThrTxt},3), IF(LEN({!fMonthlyThrTxt})&gt;=4, LEFT({!fMonthlyThrTxt},LEN({!fMonthlyThrTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fMonthlyThrTxt},3), {!fMonthlyThrTxt})))</expression>
@@ -913,15 +1442,50 @@
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Monthly_Threshold__c},0),0))</expression>
     </formulas>
     <formulas>
+        <description>Monthly alert trigger: active, Monthly_Email_Enabled__c on, over its limit, and Monthly_Email_Sent__c false.</description>
+        <name>fMonthlyTrig</name>
+        <dataType>Boolean</dataType>
+        <expression>AND({!Get_Tracker.Is_Active__c}, {!Get_Tracker.Monthly_Email_Enabled__c}, {!fMonthlyOver}, NOT({!Get_Tracker.Monthly_Email_Sent__c}))</expression>
+    </formulas>
+    <formulas>
         <name>fMonthlyTxt</name>
         <dataType>String</dataType>
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0),0))</expression>
     </formulas>
     <formulas>
-        <description>True when the cumulative value dropped below the last snapshot (entitlement renewed).</description>
+        <description>First day of the current month.</description>
+        <name>fMonthStart</name>
+        <dataType>Date</dataType>
+        <expression>DATE(YEAR({!varRunDate}), MONTH({!varRunDate}), 1)</expression>
+    </formulas>
+    <formulas>
+        <name>fMonthStartInit</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Month_Start__c}), {!fMonthStart}, {!Get_Tracker.Month_Start__c})</expression>
+    </formulas>
+    <formulas>
+        <description>TEMPLATE: one-line banner placed above the card in the periodic email, naming the breached periods.</description>
+        <name>fPeriodicBanner</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 6px 12px&apos;&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:13px;line-height:20px;color:#111111&apos;&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; &amp;ndash; limit crossed: &lt;b style=&apos;color:#b3261e&apos;&gt;&quot; &amp; {!fBreachedText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>ONE row per card for the periodic email: banner (all breached periods) plus the full card.</description>
+        <name>fPeriodicRow</name>
+        <dataType>String</dataType>
+        <expression>{!fPeriodicBanner} &amp; {!fCardRow}</expression>
+    </formulas>
+    <formulas>
+        <description>True when at least one of Daily / Weekly / Monthly tripped on this card in this run.</description>
+        <name>fPeriodicTrig</name>
+        <dataType>Boolean</dataType>
+        <expression>OR({!fDailyTrig}, {!fWeeklyTrig}, {!fMonthlyTrig})</expression>
+    </formulas>
+    <formulas>
+        <description>True when the cumulative value dropped below the last snapshot (entitlement renewed). Never true for point-in-time cards, where a drop is just deleted data.</description>
         <name>fReset</name>
         <dataType>Boolean</dataType>
-        <expression>AND(NOT(ISBLANK({!Get_Tracker.Last_Snapshot__c})), {!Cards.unitsConsumed} &lt; {!Get_Tracker.Last_Snapshot__c})</expression>
+        <expression>AND(NOT({!fIsPit}), NOT(ISBLANK({!Get_Tracker.Last_Snapshot__c})), {!Cards.unitsConsumed} &lt; {!Get_Tracker.Last_Snapshot__c})</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: pill background color.</description>
@@ -960,10 +1524,16 @@
         <expression>IF({!fCardOver}, &quot;Exceeded&quot;, IF({!fCardNear}, &quot;Near limit&quot;, &quot;On track&quot;))</expression>
     </formulas>
     <formulas>
-        <description>TEMPLATE: responsive (mobile) and dark mode CSS placed at the top of both emails.</description>
+        <description>TEMPLATE: responsive (mobile) and dark mode CSS placed at the top of all emails.</description>
         <name>fStyleBlock</name>
         <dataType>String</dataType>
         <expression>&quot;&lt;style&gt;@media only screen and (max-width:480px){.pad-lg{padding-left:6px !important;padding-right:6px !important}.card-pad{padding:12px 10px 4px 10px !important}.row-pad{padding-left:6px !important;padding-right:6px !important}.bar-pad{padding-left:10px !important;padding-right:10px !important}.h-title{font-size:22px !important;line-height:28px !important}.name{font-size:15px !important;line-height:20px !important}.pill{font-size:10px !important;padding:4px 8px !important}.tcell{padding:0 2px !important}.tile{padding:7px 7px !important;border-radius:6px !important}.tl{font-size:10px !important;line-height:13px !important;letter-spacing:0 !important}.tv{font-size:14px !important;line-height:18px !important;margin-top:4px !important}.tv span{font-size:10px !important}.ts{font-size:10px !important;line-height:13px !important}}@media (prefers-color-scheme:dark){.bg-page{background-color:#121212 !important}.card{background-color:#161616 !important;border-color:#3a3a3d !important}.tile{background-color:#24262a !important}.track{background-color:#3a3d42 !important}.t-title{color:#c7d7ff !important}.t-text{color:#ffffff !important}.t-muted{color:#a9b0bb !important}.t-val{color:#c7d7ff !important}.divider{border-color:#2e3035 !important}.pill-ok{background-color:#1b3a26 !important;color:#6ee08f !important}.pill-near{background-color:#40300f !important;color:#ffbf5e !important}.pill-over{background-color:#4a1d1b !important;color:#ff8a84 !important}}&lt;/style&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>Date of the day that closed, used in the summary email.</description>
+        <name>fSummaryDateText</name>
+        <dataType>String</dataType>
+        <expression>CASE(WEEKDAY({!fClosedDateEff}),1,&quot;Sunday&quot;,2,&quot;Monday&quot;,3,&quot;Tuesday&quot;,4,&quot;Wednesday&quot;,5,&quot;Thursday&quot;,6,&quot;Friday&quot;,&quot;Saturday&quot;) &amp; &quot;, &quot; &amp; CASE(MONTH({!fClosedDateEff}),1,&quot;January&quot;,2,&quot;February&quot;,3,&quot;March&quot;,4,&quot;April&quot;,5,&quot;May&quot;,6,&quot;June&quot;,7,&quot;July&quot;,8,&quot;August&quot;,9,&quot;September&quot;,10,&quot;October&quot;,11,&quot;November&quot;,&quot;December&quot;) &amp; &quot; &quot; &amp; TEXT(DAY({!fClosedDateEff})) &amp; &quot;, &quot; &amp; TEXT(YEAR({!fClosedDateEff}))</expression>
     </formulas>
     <formulas>
         <name>fSummaryEmailBody</name>
@@ -977,10 +1547,10 @@
         <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated report from Consumption Tracker &amp;middot; Checked every 6 hours.&lt;br/&gt;Total used is cumulative against the entitlement. Today, This week and This month show units consumed in each period.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
     </formulas>
     <formulas>
-        <description>TEMPLATE: title, intro and legend (summary email). Cards follow as table rows.</description>
+        <description>TEMPLATE: title, intro and legend (summary email). Dated with the day that closed.</description>
         <name>fSummaryHeader</name>
         <dataType>String</dataType>
-        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#14335f&apos;&gt;Consumption Overview&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, here is your consumption summary.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#14335f&apos;&gt;Consumption Overview&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fSummaryDateText} &amp; &quot;, here is your consumption summary.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Row for the daily summary email. Inactive cards are skipped.</description>
@@ -989,15 +1559,21 @@
         <expression>IF({!Get_Tracker.Is_Active__c}, {!fCardRow}, &quot;&quot;)</expression>
     </formulas>
     <formulas>
-        <name>fSummarySubject</name>
+        <description>Email row for this card, only when its day just closed.</description>
+        <name>fSummaryRowClosed</name>
         <dataType>String</dataType>
-        <expression>&quot;Daily Consumption Report - &quot; &amp; {!fDateText}</expression>
+        <expression>IF({!fDayClosed}, {!fSummaryRow}, &quot;&quot;)</expression>
     </formulas>
     <formulas>
-        <description>True when any of the three periods crossed its threshold on this run.</description>
-        <name>fThresholdCrossed</name>
-        <dataType>Boolean</dataType>
-        <expression>OR({!fDailyCrossed}, {!fWeeklyCrossed}, {!fMonthlyCrossed})</expression>
+        <name>fSummarySubject</name>
+        <dataType>String</dataType>
+        <expression>{!fTestPrefix} &amp; &quot;Daily Consumption Report - &quot; &amp; {!fSummaryDateText}</expression>
+    </formulas>
+    <formulas>
+        <description>Subject prefix so test emails are never mistaken for real alerts.</description>
+        <name>fTestPrefix</name>
+        <dataType>String</dataType>
+        <expression>IF({!varIsTestMode}, &quot;[TEST] &quot;, &quot;&quot;)</expression>
     </formulas>
     <formulas>
         <name>fThresholdEmailBody</name>
@@ -1005,27 +1581,21 @@
         <expression>{!fThresholdHeader} &amp; {!varThresholdBody} &amp; {!fThresholdFooter}</expression>
     </formulas>
     <formulas>
-        <description>TEMPLATE: footer of the threshold email. Closes the main table and wrapper.</description>
+        <description>TEMPLATE: footer of the periodic threshold email. Closes the main table and wrapper.</description>
         <name>fThresholdFooter</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated alert from Consumption Tracker &amp;middot; Sent when a card&amp;#39;s day, week or month consumption goes above its configured threshold.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated alert from Consumption Tracker &amp;middot; Sent once per period when a card&amp;#39;s day, week or month consumption goes above its configured threshold.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
     </formulas>
     <formulas>
-        <description>TEMPLATE: title, intro and legend (threshold email). Cards follow as table rows.</description>
+        <description>TEMPLATE: title, intro and legend (periodic threshold email).</description>
         <name>fThresholdHeader</name>
         <dataType>String</dataType>
-        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18&apos;&gt;&amp;#9888; Consumption Threshold Alert&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;crossed a configured consumption limit&lt;/b&gt;. Items marked &lt;b style=&apos;color:#b3261e&apos;&gt;Exceeded&lt;/b&gt; need your attention.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
-    </formulas>
-    <formulas>
-        <description>Row for the threshold alert email.</description>
-        <name>fThresholdRow</name>
-        <dataType>String</dataType>
-        <expression>{!fCardRow}</expression>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18&apos;&gt;&amp;#9888; Consumption Threshold Alert&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;crossed a configured daily, weekly or monthly limit&lt;/b&gt;. Items marked &lt;b style=&apos;color:#b3261e&apos;&gt;Exceeded&lt;/b&gt; need your attention.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fThresholdSubject</name>
         <dataType>String</dataType>
-        <expression>&quot;Consumption Threshold Alert - &quot; &amp; {!fDateText}</expression>
+        <expression>{!fTestPrefix} &amp; &quot;Consumption Threshold Alert - &quot; &amp; {!fDateText}</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: Entitlement / Consumed / Remaining tiles plus the total progress bar.</description>
@@ -1044,6 +1614,12 @@
         <expression>BLANKVALUE({!Cards.totalEntitlement},0) &gt; 0</expression>
     </formulas>
     <formulas>
+        <description>Total_Threshold_Percent__c of NULL or 0 means the Total alert is disabled.</description>
+        <name>fTotalHasLimit</name>
+        <dataType>Boolean</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Total_Threshold_Percent__c}), false, {!Get_Tracker.Total_Threshold_Percent__c} &gt; 0)</expression>
+    </formulas>
+    <formulas>
         <description>Total (cumulative) consumption as an unrounded percent of the entitlement.</description>
         <name>fTotalPct</name>
         <dataType>Number</dataType>
@@ -1051,10 +1627,16 @@
         <scale>4</scale>
     </formulas>
     <formulas>
-        <description>TEMPLATE: percent used shown in the card pill (max 2 decimals, e.g. 2.21, 89.74, 0).</description>
+        <description>TEMPLATE: percent used shown in the card pill (max 2 decimals).</description>
         <name>fTotalPctTxt</name>
         <dataType>String</dataType>
         <expression>TEXT(ROUND({!fTotalPct}, 2))</expression>
+    </formulas>
+    <formulas>
+        <description>True when Total_Email_Sent__c is set and total usage has fallen below (threshold - hysteresis buffer). Re-arms the Total alert.</description>
+        <name>fTotalRearm</name>
+        <dataType>Boolean</dataType>
+        <expression>AND({!Get_Tracker.Total_Email_Sent__c}, {!fTotalHasLimit}, {!fTotalHasEnt}, {!fTotalPct} &lt; MAX(0, {!Get_Tracker.Total_Threshold_Percent__c} - {!cTotalHysteresis}))</expression>
     </formulas>
     <formulas>
         <name>fTotEntFmt</name>
@@ -1087,16 +1669,31 @@
         <expression>TEXT(ROUND(BLANKVALUE({!Cards.unitsConsumed},0),0))</expression>
     </formulas>
     <formulas>
+        <name>fWeekClosed</name>
+        <dataType>Boolean</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Week_Start__c}), false, {!Get_Tracker.Week_Start__c} &lt; {!fWeekStart})</expression>
+    </formulas>
+    <formulas>
+        <name>fWeeklyAbsFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fWeeklyAbsTxt})&gt;=10, LEFT({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-9) &amp; &quot;,&quot; &amp; MID({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyAbsTxt},3), IF(LEN({!fWeeklyAbsTxt})&gt;=7, LEFT({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-6) &amp; &quot;,&quot; &amp; MID({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyAbsTxt},3), IF(LEN({!fWeeklyAbsTxt})&gt;=4, LEFT({!fWeeklyAbsTxt},LEN({!fWeeklyAbsTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyAbsTxt},3), {!fWeeklyAbsTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fWeeklyAbsTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(ABS(BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0)),0))</expression>
+    </formulas>
+    <formulas>
         <name>fWeeklyBase</name>
         <dataType>Number</dataType>
         <expression>IF({!fReset}, 0, IF(ISBLANK({!Get_Tracker.Weekly_Baseline__c}), {!Cards.unitsConsumed}, {!Get_Tracker.Weekly_Baseline__c}))</expression>
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>TEMPLATE: This week tile (label, value / limit, mini bar, percent line).</description>
+        <description>This week row: picks the point-in-time or the cumulative layout.</description>
         <name>fWeeklyCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This week&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fWeeklyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fWeeklyFmt} &amp; IF({!fWeeklyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fWeeklyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fWeeklyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fWeeklyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fWeeklyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fWeeklyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fWeeklyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fWeeklyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fWeeklyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>IF({!fIsPit}, {!fWeeklyPitCell}, {!fWeeklyStdCell})</expression>
     </formulas>
     <formulas>
         <name>fWeeklyColor</name>
@@ -1110,21 +1707,15 @@
         <scale>2</scale>
     </formulas>
     <formulas>
-        <description>True when this run pushed weekly consumption above its threshold (previous run was at or below). Active cards with a limit only.</description>
-        <name>fWeeklyCrossed</name>
-        <dataType>Boolean</dataType>
-        <expression>AND({!Get_Tracker.Is_Active__c}, {!fWeeklyHasLimit}, BLANKVALUE({!varPrevWeekly}, 0) &lt;= {!Get_Tracker.Weekly_Threshold__c}, BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0) &gt; {!Get_Tracker.Weekly_Threshold__c})</expression>
-    </formulas>
-    <formulas>
         <name>fWeeklyFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fWeeklyTxt})&gt;=10, LEFT({!fWeeklyTxt},LEN({!fWeeklyTxt})-9) &amp; &quot;,&quot; &amp; MID({!fWeeklyTxt},LEN({!fWeeklyTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fWeeklyTxt},LEN({!fWeeklyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyTxt},3), IF(LEN({!fWeeklyTxt})&gt;=7, LEFT({!fWeeklyTxt},LEN({!fWeeklyTxt})-6) &amp; &quot;,&quot; &amp; MID({!fWeeklyTxt},LEN({!fWeeklyTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyTxt},3), IF(LEN({!fWeeklyTxt})&gt;=4, LEFT({!fWeeklyTxt},LEN({!fWeeklyTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyTxt},3), {!fWeeklyTxt})))</expression>
     </formulas>
     <formulas>
-        <description>A threshold of blank or 0 means no limit.</description>
+        <description>A threshold of blank or 0 means no limit. Point-in-time cards never use period limits.</description>
         <name>fWeeklyHasLimit</name>
         <dataType>Boolean</dataType>
-        <expression>IF(ISBLANK({!Get_Tracker.Weekly_Threshold__c}), false, {!Get_Tracker.Weekly_Threshold__c} &gt; 0)</expression>
+        <expression>IF({!fIsPit}, false, IF(ISBLANK({!Get_Tracker.Weekly_Threshold__c}), false, {!Get_Tracker.Weekly_Threshold__c} &gt; 0))</expression>
     </formulas>
     <formulas>
         <name>fWeeklyOver</name>
@@ -1139,6 +1730,30 @@
         <scale>4</scale>
     </formulas>
     <formulas>
+        <description>TEMPLATE: This week tile for point-in-time cards: signed net change, no limit bar.</description>
+        <name>fWeeklyPitCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This week&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fWeeklySign} &amp; {!fWeeklyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
+        <description>Value to store in Weekly_Email_Sent__c: stays true if already true, becomes true when Weekly tripped now.</description>
+        <name>fWeeklySentNew</name>
+        <dataType>Boolean</dataType>
+        <expression>OR({!Get_Tracker.Weekly_Email_Sent__c}, {!fWeeklyTrig})</expression>
+    </formulas>
+    <formulas>
+        <description>Sign shown in front of a net change.</description>
+        <name>fWeeklySign</name>
+        <dataType>String</dataType>
+        <expression>IF(ROUND(BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0),0) &gt; 0, &quot;+&quot;, IF(ROUND(BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0),0) &lt; 0, &quot;&amp;minus;&quot;, &quot;&quot;))</expression>
+    </formulas>
+    <formulas>
+        <description>TEMPLATE: This week tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
+        <name>fWeeklyStdCell</name>
+        <dataType>String</dataType>
+        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This week&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fWeeklyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fWeeklyFmt} &amp; IF({!fWeeklyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fWeeklyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fWeeklyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fWeeklyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fWeeklyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fWeeklyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fWeeklyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fWeeklyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fWeeklyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+    </formulas>
+    <formulas>
         <name>fWeeklyThrFmt</name>
         <dataType>String</dataType>
         <expression>IF(LEN({!fWeeklyThrTxt})&gt;=10, LEFT({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-9) &amp; &quot;,&quot; &amp; MID({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyThrTxt},3), IF(LEN({!fWeeklyThrTxt})&gt;=7, LEFT({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-6) &amp; &quot;,&quot; &amp; MID({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyThrTxt},3), IF(LEN({!fWeeklyThrTxt})&gt;=4, LEFT({!fWeeklyThrTxt},LEN({!fWeeklyThrTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fWeeklyThrTxt},3), {!fWeeklyThrTxt})))</expression>
@@ -1149,9 +1764,26 @@
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Weekly_Threshold__c},0),0))</expression>
     </formulas>
     <formulas>
+        <description>Weekly alert trigger: active, Weekly_Email_Enabled__c on, over its limit, and Weekly_Email_Sent__c false.</description>
+        <name>fWeeklyTrig</name>
+        <dataType>Boolean</dataType>
+        <expression>AND({!Get_Tracker.Is_Active__c}, {!Get_Tracker.Weekly_Email_Enabled__c}, {!fWeeklyOver}, NOT({!Get_Tracker.Weekly_Email_Sent__c}))</expression>
+    </formulas>
+    <formulas>
         <name>fWeeklyTxt</name>
         <dataType>String</dataType>
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0),0))</expression>
+    </formulas>
+    <formulas>
+        <description>Monday of the current week (1900-01-01 was a Monday).</description>
+        <name>fWeekStart</name>
+        <dataType>Date</dataType>
+        <expression>{!varRunDate} - MOD({!varRunDate} - DATE(1900, 1, 1), 7)</expression>
+    </formulas>
+    <formulas>
+        <name>fWeekStartInit</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Week_Start__c}), {!fWeekStart}, {!Get_Tracker.Week_Start__c})</expression>
     </formulas>
     <interviewLabel>Consumption Tracker {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Consumption Tracker</label>
@@ -1171,7 +1803,7 @@
         </noMoreValuesConnector>
     </loops>
     <loops>
-        <description>Loops over the 4 daily runs. Each iteration is one 6-hourly run; the 4th is the final run.</description>
+        <description>Loops over the 4 daily runs. Each iteration is one 6-hourly run.</description>
         <name>Loop_Runs</name>
         <label>Loop Runs</label>
         <locationX>0</locationX>
@@ -1196,12 +1828,12 @@
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
     <recordLookups>
-        <description>Finds the custom setting record for the current card.</description>
+        <description>Finds the tracker record for the current card. Real mode reads Is_Test__c = false, test mode (custom label = true) reads Is_Test__c = true. Returns null (not the previous card's record) when nothing is found.</description>
         <name>Get_Tracker</name>
         <label>Get Tracker</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
-        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>Tracker_Found</targetReference>
         </connector>
@@ -1211,6 +1843,13 @@
             <operator>EqualTo</operator>
             <value>
                 <elementReference>Cards.cardDefinitionDeveloperName</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Is_Test__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>varIsTestMode</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -1228,6 +1867,7 @@
         </connector>
         <inputReference>colToUpdate</inputReference>
     </recordUpdates>
+    <runInMode>SystemModeWithoutSharing</runInMode>
     <start>
         <locationX>0</locationX>
         <locationY>0</locationY>
@@ -1243,7 +1883,7 @@
         </schedule>
         <triggerType>Scheduled</triggerType>
     </start>
-    <status>Obsolete</status>
+    <status>Draft</status>
     <subflows>
         <description>Splits the daily summary recipients (custom label ABSYZ_Daily_Consumption_Tracker_Email_Recipients).</description>
         <name>Daily_Recipient_Splitter</name>
@@ -1263,7 +1903,7 @@
         <inputAssignments>
             <name>varT_StringToSplit</name>
             <value>
-                <elementReference>$Label.Credit_Daily_Consumption_Tracker_Email_Recipients</elementReference>
+                <elementReference>$Label.ABSYZ_Daily_Consumption_Tracker_Email_Recipients</elementReference>
             </value>
         </inputAssignments>
         <outputAssignments>
@@ -1272,7 +1912,7 @@
         </outputAssignments>
     </subflows>
     <subflows>
-        <description>Splits the threshold alert recipients (custom label ABSYZ_Consumption_Threshold_Alert_Recipients).</description>
+        <description>Splits the threshold alert recipients (custom label ABSYZ_Consumption_Threshold_Alert_Recipients). Used by both the periodic and the Total Entitlement threshold emails.</description>
         <name>Threshold_Recipient_Splitter</name>
         <label>Threshold Recipient Splitter</label>
         <locationX>0</locationX>
@@ -1290,7 +1930,7 @@
         <inputAssignments>
             <name>varT_StringToSplit</name>
             <value>
-                <elementReference>$Label.Credit_Consumption_Threshold_Alert_Recipients</elementReference>
+                <elementReference>$Label.ABSYZ_Consumption_Threshold_Alert_Recipients</elementReference>
             </value>
         </inputAssignments>
         <outputAssignments>
@@ -1321,9 +1961,41 @@
         <objectType>Card_Consumption_Tracker__c</objectType>
     </variables>
     <variables>
+        <description>Date of the first day that closed on this run (summary email title). Cleared in Reset Cycle.</description>
+        <name>varClosedDate</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
         <description>Never assigned; used to reset text variables to empty.</description>
         <name>varEmpty</name>
         <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>Never assigned; used to reset date variables to empty.</description>
+        <name>varEmptyDate</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>HTML rows for the Total Entitlement threshold email (one per card that triggered). Cleared in Reset Cycle.</description>
+        <name>varEntitlementBody</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>Set once in Init Runs from the custom label Credit_Consumption_Tracker_Test_Mode.</description>
+        <name>varIsTestMode</name>
+        <dataType>Boolean</dataType>
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
@@ -1336,28 +2008,12 @@
         <isOutput>false</isOutput>
     </variables>
     <variables>
-        <name>varPrevDaily</name>
-        <dataType>Number</dataType>
+        <description>Date of the current run (set once per run in Set Run Date).</description>
+        <name>varRunDate</name>
+        <dataType>Date</dataType>
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
-        <scale>2</scale>
-    </variables>
-    <variables>
-        <name>varPrevMonthly</name>
-        <dataType>Number</dataType>
-        <isCollection>false</isCollection>
-        <isInput>false</isInput>
-        <isOutput>false</isOutput>
-        <scale>2</scale>
-    </variables>
-    <variables>
-        <name>varPrevWeekly</name>
-        <dataType>Number</dataType>
-        <isCollection>false</isCollection>
-        <isInput>false</isInput>
-        <isOutput>false</isOutput>
-        <scale>2</scale>
     </variables>
     <variables>
         <name>varRunList</name>
@@ -1375,6 +2031,7 @@
         <isOutput>false</isOutput>
     </variables>
     <variables>
+        <description>HTML rows for the periodic (Daily / Weekly / Monthly) threshold email, one row per card. Cleared in Reset Cycle.</description>
         <name>varThresholdBody</name>
         <dataType>String</dataType>
         <isCollection>false</isCollection>
