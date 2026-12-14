@@ -1885,7 +1885,7 @@
     </start>
     <status>Draft</status>
     <subflows>
-        <description>Splits the daily summary recipients (custom label ABSYZ_Daily_Consumption_Tracker_Email_Recipients).</description>
+        <description>Splits the daily summary recipients (custom label Credit_Daily_Consumption_Tracker_Email_Recipients).</description>
         <name>Daily_Recipient_Splitter</name>
         <label>Daily Recipient Splitter</label>
         <locationX>0</locationX>
@@ -1903,7 +1903,7 @@
         <inputAssignments>
             <name>varT_StringToSplit</name>
             <value>
-                <elementReference>$Label.ABSYZ_Daily_Consumption_Tracker_Email_Recipients</elementReference>
+                <elementReference>$Label.Credit_Daily_Consumption_Tracker_Email_Recipients</elementReference>
             </value>
         </inputAssignments>
         <outputAssignments>
@@ -1912,7 +1912,7 @@
         </outputAssignments>
     </subflows>
     <subflows>
-        <description>Splits the threshold alert recipients (custom label ABSYZ_Consumption_Threshold_Alert_Recipients). Used by both the periodic and the Total Entitlement threshold emails.</description>
+        <description>Splits the threshold alert recipients (custom label Credit_Consumption_Threshold_Alert_Recipients). Used by both the periodic and the Total Entitlement threshold emails.</description>
         <name>Threshold_Recipient_Splitter</name>
         <label>Threshold Recipient Splitter</label>
         <locationX>0</locationX>
@@ -1930,7 +1930,7 @@
         <inputAssignments>
             <name>varT_StringToSplit</name>
             <value>
-                <elementReference>$Label.ABSYZ_Consumption_Threshold_Alert_Recipients</elementReference>
+                <elementReference>$Label.Credit_Consumption_Threshold_Alert_Recipients</elementReference>
             </value>
         </inputAssignments>
         <outputAssignments>
