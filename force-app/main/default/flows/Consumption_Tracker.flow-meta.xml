@@ -193,7 +193,7 @@
     <apiVersion>68.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <assignments>
-        <description>Adds ONE row for this card to the periodic email (all breached periods listed in that row), then sets the Sent flag for every periodic threshold that tripped. The row is assigned BEFORE the flags so the trigger formulas still see the old flag values.</description>
+        <description>Adds ONE row for this card to the periodic email (all breached periods listed in that row). The Sent flags are ticked manually.</description>
         <name>Add_Periodic_Row</name>
         <label>Add Periodic Row</label>
         <locationX>0</locationX>
@@ -203,27 +203,6 @@
             <operator>Add</operator>
             <value>
                 <elementReference>fPeriodicRow</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>Get_Tracker.Daily_Email_Sent__c</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>fDailySentNew</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>Get_Tracker.Weekly_Email_Sent__c</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>fWeeklySentNew</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>Get_Tracker.Monthly_Email_Sent__c</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>fMonthlySentNew</elementReference>
             </value>
         </assignmentItems>
         <connector>
@@ -255,7 +234,7 @@
         </connector>
     </assignments>
     <assignments>
-        <description>Adds this card to the Total Entitlement email and sets Total_Email_Sent__c.</description>
+        <description>Adds this card to the Total Entitlement email. The Sent flag is ticked manually.</description>
         <name>Add_Total_Row</name>
         <label>Add Total Row</label>
         <locationX>0</locationX>
@@ -265,13 +244,6 @@
             <operator>Add</operator>
             <value>
                 <elementReference>fEntRow</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
-            <assignToReference>Get_Tracker.Total_Email_Sent__c</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <booleanValue>true</booleanValue>
             </value>
         </assignmentItems>
         <connector>
@@ -1075,7 +1047,7 @@
         </rules>
     </decisions>
     <decisions>
-        <description>Total Entitlement trigger: active, Total_Email_Enabled__c on, Total_Threshold_Percent__c set and above 0, total usage % at or above it, and Total_Email_Sent__c false (or test mode).</description>
+        <description>Total Entitlement trigger: active, Total_Email_Enabled__c on, Total_Threshold_Percent__c set and above 0, total usage % at or above it, and Total_Email_Sent__c false.</description>
         <name>Total_Check</name>
         <label>Total Check</label>
         <locationX>0</locationX>
@@ -1146,13 +1118,13 @@
         <description>TEMPLATE: one full card = top, total tiles and bar, divider, Today / This week / This month tiles.</description>
         <name>fCardRow</name>
         <dataType>String</dataType>
-        <expression>{!fCardTop} &amp; {!fTotalCell} &amp; &quot;&lt;tr&gt;&lt;td class=&apos;divider&apos; style=&apos;padding:0 12px;border-top:1px solid #eceff4;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;row-pad&apos; style=&apos;padding:12px 12px 16px 12px&apos;&gt;&lt;table cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos;&gt;&lt;tr&gt;&quot; &amp; {!fDailyCell} &amp; {!fWeeklyCell} &amp; {!fMonthlyCell} &amp; &quot;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>{!fCardTop} &amp; {!fTotalCell} &amp; &quot;&lt;tr&gt;&lt;td class='divider' style='padding:0 12px;border-top:1px solid #eceff4;font-size:1px;line-height:1px'&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class='row-pad' style='padding:12px 12px 16px 12px'&gt;&lt;table cellpadding='0' cellspacing='0' width='100%'&gt;&lt;tr&gt;&quot; &amp; {!fDailyCell} &amp; {!fWeeklyCell} &amp; {!fMonthlyCell} &amp; &quot;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: card opening - border, name, status pill and status subtitle.</description>
         <name>fCardTop</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 16px 12px&apos;&gt;&lt;table class=&apos;card&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;border:1px solid #d9d9e6;border-radius:10px;border-collapse:separate;background-color:#ffffff&apos;&gt;&lt;tr&gt;&lt;td class=&apos;card-pad&apos; style=&apos;padding:16px 16px 4px 16px&apos;&gt;&lt;table cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos;&gt;&lt;tr&gt;&lt;td valign=&apos;top&apos;&gt;&lt;div class=&apos;t-title name&apos; style=&apos;font-size:19px;line-height:24px;font-weight:bold;color:#14335f;word-break:break-word&apos;&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/div&gt;&lt;/td&gt;&lt;td valign=&apos;top&apos; align=&apos;right&apos; style=&apos;padding-left:8px;white-space:nowrap&apos;&gt;&quot; &amp; {!fStatusPill} &amp; &quot;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:13px;color:#5b6676;margin-top:4px&apos;&gt;Consumption overview &amp;middot; &lt;b style=&apos;color:&quot; &amp; {!fStatusColor} &amp; &quot;&apos;&gt;&quot; &amp; {!fStatusText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:0 12px 16px 12px'&gt;&lt;table class='card' cellpadding='0' cellspacing='0' width='100%' style='border:1px solid #d9d9e6;border-radius:10px;border-collapse:separate;background-color:#ffffff'&gt;&lt;tr&gt;&lt;td class='card-pad' style='padding:16px 16px 4px 16px'&gt;&lt;table cellpadding='0' cellspacing='0' width='100%'&gt;&lt;tr&gt;&lt;td valign='top'&gt;&lt;div class='t-title name' style='font-size:19px;line-height:24px;font-weight:bold;color:#14335f;word-break:break-word'&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/div&gt;&lt;/td&gt;&lt;td valign='top' align='right' style='padding-left:8px;white-space:nowrap'&gt;&quot; &amp; {!fStatusPill} &amp; &quot;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div class='t-muted' style='font-size:13px;color:#5b6676;margin-top:4px'&gt;Consumption overview &amp;middot; &lt;b style='color:&quot; &amp; {!fStatusColor} &amp; &quot;'&gt;&quot; &amp; {!fStatusText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fClosedDateEff</name>
@@ -1225,13 +1197,7 @@
         <description>TEMPLATE: Today tile for point-in-time cards: signed net change, no limit bar.</description>
         <name>fDailyPitCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;Today&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fDailySign} &amp; {!fDailyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
-    </formulas>
-    <formulas>
-        <description>Value to store in Daily_Email_Sent__c: stays true if already true, becomes true when Daily tripped now.</description>
-        <name>fDailySentNew</name>
-        <dataType>Boolean</dataType>
-        <expression>OR({!Get_Tracker.Daily_Email_Sent__c}, {!fDailyTrig})</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;Today&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f'&gt;&quot; &amp; {!fDailySign} &amp; {!fDailyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Sign shown in front of a net change.</description>
@@ -1243,7 +1209,7 @@
         <description>TEMPLATE: Today tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
         <name>fDailyStdCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;Today&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fDailyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fDailyFmt} &amp; IF({!fDailyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fDailyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fDailyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fDailyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fDailyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fDailyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fDailyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fDailyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fDailyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;Today&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fDailyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;'&gt;&quot; &amp; {!fDailyFmt} &amp; IF({!fDailyHasLimit}, &quot; &lt;span class='t-muted' style='font-size:12px;font-weight:normal;color:#5b6676'&gt;/ &quot; &amp; {!fDailyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fDailyHasLimit}, &quot;&lt;div style='margin-top:8px'&gt;&lt;div class='track' style='background-color:#e3e8ef;border-radius:6px;height:8px'&gt;&lt;div style='background-color:&quot; &amp; {!fDailyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fDailyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px'&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:6px;color:#5b6676'&gt;&lt;b style='color:&quot; &amp; {!fDailyColor} &amp; &quot;'&gt;&quot; &amp; IF({!fDailyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fDailyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fDailyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fDailyThrFmt</name>
@@ -1292,7 +1258,7 @@
         <description>TEMPLATE: one-line banner placed above the card in the Total Entitlement email.</description>
         <name>fEntBanner</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 6px 12px&apos;&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:13px;line-height:20px;color:#111111&apos;&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; has used &lt;b style=&apos;color:#b3261e&apos;&gt;&quot; &amp; {!fTotalPctTxt} &amp; &quot;%&lt;/b&gt; of its entitlement (alert level &quot; &amp; TEXT(ROUND(BLANKVALUE({!Get_Tracker.Total_Threshold_Percent__c},0), 2)) &amp; &quot;%).&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:0 12px 6px 12px'&gt;&lt;div class='t-text' style='font-size:13px;line-height:20px;color:#111111'&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; has used &lt;b style='color:#b3261e'&gt;&quot; &amp; {!fTotalPctTxt} &amp; &quot;%&lt;/b&gt; of its entitlement (alert level &quot; &amp; TEXT(ROUND(BLANKVALUE({!Get_Tracker.Total_Threshold_Percent__c},0), 2)) &amp; &quot;%).&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fEntEmailBody</name>
@@ -1303,13 +1269,13 @@
         <description>TEMPLATE: footer of the Total Entitlement email. Closes the main table and wrapper.</description>
         <name>fEntFooter</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated alert from Consumption Tracker &amp;middot; Sent when a card&amp;#39;s total consumption reaches its configured entitlement threshold.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:4px 12px 8px 12px'&gt;&lt;div class='t-muted' style='font-size:12px;line-height:18px;color:#5b6676'&gt;Automated alert from Consumption Tracker &amp;middot; Repeats every 6 hours while the threshold is met, until Email Sent is ticked on the tracker record.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: title, intro and legend (Total Entitlement email).</description>
         <name>fEntHeader</name>
         <dataType>String</dataType>
-        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18&apos;&gt;&amp;#9888; Total Entitlement Threshold Alert&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;reached their configured total entitlement threshold&lt;/b&gt;.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class='bg-page' style='background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif'&gt;&lt;table align='center' cellpadding='0' cellspacing='0' width='100%' style='max-width:640px;margin:0 auto;border-collapse:collapse'&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:8px 12px 0 12px'&gt;&lt;div class='t-title h-title' style='font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18'&gt;&amp;#9888; Total Entitlement Threshold Alert&lt;/div&gt;&lt;div class='t-text' style='font-size:14px;line-height:22px;color:#111111;margin-top:14px'&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;reached their configured total entitlement threshold&lt;/b&gt;.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:10px 12px 12px 12px;font-size:12px;line-height:20px'&gt;&lt;span style='color:#1e7a3c;font-weight:bold'&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b35c00;font-weight:bold'&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b3261e;font-weight:bold'&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Row for the Total Entitlement email: banner plus the full card.</description>
@@ -1329,27 +1295,38 @@
         <expression>AND({!Get_Tracker.Is_Active__c}, {!Get_Tracker.Total_Email_Enabled__c}, {!fTotalHasLimit}, {!fTotalHasEnt}, {!fTotalPct} &gt;= {!Get_Tracker.Total_Threshold_Percent__c}, NOT({!Get_Tracker.Total_Email_Sent__c}))</expression>
     </formulas>
     <formulas>
-        <description>True when the custom label Credit_Consumption_Tracker_Test_Mode has the value true. Read once per interview into varIsTestMode.</description>
-        <name>fIsTestMode</name>
-        <dataType>Boolean</dataType>
-        <expression>LOWER(TRIM({!$Label.Credit_Consumption_Tracker_Test_Mode})) = &quot;true&quot;</expression>
-    </formulas>
-    <formulas>
         <description>True for point-in-time cards (e.g. Data Storage) where the value can go down. Unchecked = cumulative card.</description>
         <name>fIsPit</name>
         <dataType>Boolean</dataType>
         <expression>{!Get_Tracker.Is_Point_In_Time__c} = true</expression>
     </formulas>
     <formulas>
+        <description>True when the custom label Credit_Consumption_Tracker_Test_Mode has the value true. Read once per interview into varIsTestMode.</description>
+        <name>fIsTestMode</name>
+        <dataType>Boolean</dataType>
+        <expression>LOWER(TRIM({!$Label.Credit_Consumption_Tracker_Test_Mode})) = &quot;true&quot;</expression>
+    </formulas>
+    <formulas>
         <description>TEMPLATE: setup-needed note for cards without a tracker record.</description>
         <name>fMissingNote</name>
         <dataType>String</dataType>
-        <expression>IF(ISBLANK({!varMissingCards}), &quot;&quot;, &quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 16px 12px&apos;&gt;&lt;div style=&apos;background-color:#fff4e0;border-left:5px solid #dd7a01;border-radius:4px;padding:12px 14px;font-size:14px;line-height:21px;color:#6b3f00&apos;&gt;&lt;b&gt;Setup needed:&lt;/b&gt; no tracker record exists for &quot; &amp; LEFT({!varMissingCards}, LEN({!varMissingCards}) - 2) &amp; &quot;. Create one in the Card Consumption Tracker custom setting to include it.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;)</expression>
+        <expression>IF(ISBLANK({!varMissingCards}), &quot;&quot;, &quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:0 12px 16px 12px'&gt;&lt;div style='background-color:#fff4e0;border-left:5px solid #dd7a01;border-radius:4px;padding:12px 14px;font-size:14px;line-height:21px;color:#6b3f00'&gt;&lt;b&gt;Setup needed:&lt;/b&gt; no tracker record exists for &quot; &amp; LEFT({!varMissingCards}, LEN({!varMissingCards}) - 2) &amp; &quot;. Create one in the Card Consumption Tracker custom setting to include it.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;)</expression>
     </formulas>
     <formulas>
         <name>fMonthClosed</name>
         <dataType>Boolean</dataType>
         <expression>IF(ISBLANK({!Get_Tracker.Month_Start__c}), false, {!Get_Tracker.Month_Start__c} &lt; {!fMonthStart})</expression>
+    </formulas>
+    <formulas>
+        <description>First day of the current month.</description>
+        <name>fMonthStart</name>
+        <dataType>Date</dataType>
+        <expression>DATE(YEAR({!varRunDate}), MONTH({!varRunDate}), 1)</expression>
+    </formulas>
+    <formulas>
+        <name>fMonthStartInit</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Month_Start__c}), {!fMonthStart}, {!Get_Tracker.Month_Start__c})</expression>
     </formulas>
     <formulas>
         <name>fMonthlyAbsFmt</name>
@@ -1411,13 +1388,7 @@
         <description>TEMPLATE: This month tile for point-in-time cards: signed net change, no limit bar.</description>
         <name>fMonthlyPitCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This month&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fMonthlySign} &amp; {!fMonthlyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
-    </formulas>
-    <formulas>
-        <description>Value to store in Monthly_Email_Sent__c: stays true if already true, becomes true when Monthly tripped now.</description>
-        <name>fMonthlySentNew</name>
-        <dataType>Boolean</dataType>
-        <expression>OR({!Get_Tracker.Monthly_Email_Sent__c}, {!fMonthlyTrig})</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;This month&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f'&gt;&quot; &amp; {!fMonthlySign} &amp; {!fMonthlyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Sign shown in front of a net change.</description>
@@ -1429,7 +1400,7 @@
         <description>TEMPLATE: This month tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
         <name>fMonthlyStdCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This month&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fMonthlyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fMonthlyFmt} &amp; IF({!fMonthlyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fMonthlyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fMonthlyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fMonthlyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fMonthlyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fMonthlyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fMonthlyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fMonthlyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fMonthlyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;This month&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fMonthlyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;'&gt;&quot; &amp; {!fMonthlyFmt} &amp; IF({!fMonthlyHasLimit}, &quot; &lt;span class='t-muted' style='font-size:12px;font-weight:normal;color:#5b6676'&gt;/ &quot; &amp; {!fMonthlyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fMonthlyHasLimit}, &quot;&lt;div style='margin-top:8px'&gt;&lt;div class='track' style='background-color:#e3e8ef;border-radius:6px;height:8px'&gt;&lt;div style='background-color:&quot; &amp; {!fMonthlyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fMonthlyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px'&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:6px;color:#5b6676'&gt;&lt;b style='color:&quot; &amp; {!fMonthlyColor} &amp; &quot;'&gt;&quot; &amp; IF({!fMonthlyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fMonthlyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fMonthlyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fMonthlyThrFmt</name>
@@ -1453,21 +1424,10 @@
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Monthly_Consumed__c},0),0))</expression>
     </formulas>
     <formulas>
-        <description>First day of the current month.</description>
-        <name>fMonthStart</name>
-        <dataType>Date</dataType>
-        <expression>DATE(YEAR({!varRunDate}), MONTH({!varRunDate}), 1)</expression>
-    </formulas>
-    <formulas>
-        <name>fMonthStartInit</name>
-        <dataType>Date</dataType>
-        <expression>IF(ISBLANK({!Get_Tracker.Month_Start__c}), {!fMonthStart}, {!Get_Tracker.Month_Start__c})</expression>
-    </formulas>
-    <formulas>
         <description>TEMPLATE: one-line banner placed above the card in the periodic email, naming the breached periods.</description>
         <name>fPeriodicBanner</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:0 12px 6px 12px&apos;&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:13px;line-height:20px;color:#111111&apos;&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; &amp;ndash; limit crossed: &lt;b style=&apos;color:#b3261e&apos;&gt;&quot; &amp; {!fBreachedText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:0 12px 6px 12px'&gt;&lt;div class='t-text' style='font-size:13px;line-height:20px;color:#111111'&gt;&lt;b&gt;&quot; &amp; {!fDisplayName} &amp; &quot;&lt;/b&gt; &amp;ndash; limit crossed: &lt;b style='color:#b3261e'&gt;&quot; &amp; {!fBreachedText} &amp; &quot;&lt;/b&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>ONE row per card for the periodic email: banner (all breached periods) plus the full card.</description>
@@ -1515,7 +1475,7 @@
         <description>TEMPLATE: pill at top right of each card, shows percent used and is colored by status.</description>
         <name>fStatusPill</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;span class=&apos;pill &quot; &amp; {!fStatusClass} &amp; &quot;&apos; style=&apos;display:inline-block;background-color:&quot; &amp; {!fStatusBg} &amp; &quot;;color:&quot; &amp; {!fStatusFg} &amp; &quot;;font-size:12px;font-weight:bold;padding:5px 12px;border-radius:14px&apos;&gt;&quot; &amp; {!fTotalPctTxt} &amp; &quot;% used&lt;/span&gt;&quot;</expression>
+        <expression>&quot;&lt;span class='pill &quot; &amp; {!fStatusClass} &amp; &quot;' style='display:inline-block;background-color:&quot; &amp; {!fStatusBg} &amp; &quot;;color:&quot; &amp; {!fStatusFg} &amp; &quot;;font-size:12px;font-weight:bold;padding:5px 12px;border-radius:14px'&gt;&quot; &amp; {!fTotalPctTxt} &amp; &quot;% used&lt;/span&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: status word shown under the card name.</description>
@@ -1544,13 +1504,13 @@
         <description>TEMPLATE: footer of the summary email. Closes the main table and wrapper.</description>
         <name>fSummaryFooter</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated report from Consumption Tracker &amp;middot; Checked every 6 hours.&lt;br/&gt;Total used is cumulative against the entitlement. Today, This week and This month show units consumed in each period.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:4px 12px 8px 12px'&gt;&lt;div class='t-muted' style='font-size:12px;line-height:18px;color:#5b6676'&gt;Automated report from Consumption Tracker &amp;middot; Checked every 6 hours.&lt;br/&gt;Total used is cumulative against the entitlement. Today, This week and This month show units consumed in each period.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: title, intro and legend (summary email). Dated with the day that closed.</description>
         <name>fSummaryHeader</name>
         <dataType>String</dataType>
-        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#14335f&apos;&gt;Consumption Overview&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fSummaryDateText} &amp; &quot;, here is your consumption summary.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class='bg-page' style='background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif'&gt;&lt;table align='center' cellpadding='0' cellspacing='0' width='100%' style='max-width:640px;margin:0 auto;border-collapse:collapse'&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:8px 12px 0 12px'&gt;&lt;div class='t-title h-title' style='font-size:26px;line-height:32px;font-weight:bold;color:#14335f'&gt;Consumption Overview&lt;/div&gt;&lt;div class='t-text' style='font-size:14px;line-height:22px;color:#111111;margin-top:14px'&gt;As of &quot; &amp; {!fSummaryDateText} &amp; &quot;, here is your consumption summary.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:10px 12px 12px 12px;font-size:12px;line-height:20px'&gt;&lt;span style='color:#1e7a3c;font-weight:bold'&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b35c00;font-weight:bold'&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b3261e;font-weight:bold'&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Row for the daily summary email. Inactive cards are skipped.</description>
@@ -1584,13 +1544,13 @@
         <description>TEMPLATE: footer of the periodic threshold email. Closes the main table and wrapper.</description>
         <name>fThresholdFooter</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:4px 12px 8px 12px&apos;&gt;&lt;div class=&apos;t-muted&apos; style=&apos;font-size:12px;line-height:18px;color:#5b6676&apos;&gt;Automated alert from Consumption Tracker &amp;middot; Sent once per period when a card&amp;#39;s day, week or month consumption goes above its configured threshold.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='pad-lg' style='padding:4px 12px 8px 12px'&gt;&lt;div class='t-muted' style='font-size:12px;line-height:18px;color:#5b6676'&gt;Automated alert from Consumption Tracker &amp;middot; Repeats every 6 hours while a limit is exceeded, until Email Sent is ticked on the tracker record.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>TEMPLATE: title, intro and legend (periodic threshold email).</description>
         <name>fThresholdHeader</name>
         <dataType>String</dataType>
-        <expression>{!fStyleBlock} &amp; &quot;&lt;div class=&apos;bg-page&apos; style=&apos;background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif&apos;&gt;&lt;table align=&apos;center&apos; cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos; style=&apos;max-width:640px;margin:0 auto;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:8px 12px 0 12px&apos;&gt;&lt;div class=&apos;t-title h-title&apos; style=&apos;font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18&apos;&gt;&amp;#9888; Consumption Threshold Alert&lt;/div&gt;&lt;div class=&apos;t-text&apos; style=&apos;font-size:14px;line-height:22px;color:#111111;margin-top:14px&apos;&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;crossed a configured daily, weekly or monthly limit&lt;/b&gt;. Items marked &lt;b style=&apos;color:#b3261e&apos;&gt;Exceeded&lt;/b&gt; need your attention.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;pad-lg&apos; style=&apos;padding:10px 12px 12px 12px;font-size:12px;line-height:20px&apos;&gt;&lt;span style=&apos;color:#1e7a3c;font-weight:bold&apos;&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b35c00;font-weight:bold&apos;&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#b3261e;font-weight:bold&apos;&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>{!fStyleBlock} &amp; &quot;&lt;div class='bg-page' style='background-color:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif'&gt;&lt;table align='center' cellpadding='0' cellspacing='0' width='100%' style='max-width:640px;margin:0 auto;border-collapse:collapse'&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:8px 12px 0 12px'&gt;&lt;div class='t-title h-title' style='font-size:26px;line-height:32px;font-weight:bold;color:#8f1d18'&gt;&amp;#9888; Consumption Threshold Alert&lt;/div&gt;&lt;div class='t-text' style='font-size:14px;line-height:22px;color:#111111;margin-top:14px'&gt;As of &quot; &amp; {!fDateText} &amp; &quot;, one or more cards have &lt;b&gt;crossed a configured daily, weekly or monthly limit&lt;/b&gt;. Items marked &lt;b style='color:#b3261e'&gt;Exceeded&lt;/b&gt; need your attention.&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class='pad-lg' style='padding:10px 12px 12px 12px;font-size:12px;line-height:20px'&gt;&lt;span style='color:#1e7a3c;font-weight:bold'&gt;&amp;#9679; On track&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b35c00;font-weight:bold'&gt;&amp;#9679; 80%+&lt;/span&gt; &amp;nbsp; &lt;span style='color:#b3261e;font-weight:bold'&gt;&amp;#9679; Exceeded&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fThresholdSubject</name>
@@ -1598,10 +1558,40 @@
         <expression>{!fTestPrefix} &amp; &quot;Consumption Threshold Alert - &quot; &amp; {!fDateText}</expression>
     </formulas>
     <formulas>
+        <name>fTotEntFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fTotEntTxt})&gt;=10, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), IF(LEN({!fTotEntTxt})&gt;=7, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), IF(LEN({!fTotEntTxt})&gt;=4, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), {!fTotEntTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fTotEntTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(BLANKVALUE({!Cards.totalEntitlement},0),0))</expression>
+    </formulas>
+    <formulas>
+        <name>fTotRemFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fTotRemTxt})&gt;=10, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), IF(LEN({!fTotRemTxt})&gt;=7, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), IF(LEN({!fTotRemTxt})&gt;=4, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), {!fTotRemTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fTotRemTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(MAX(0, BLANKVALUE({!Cards.totalEntitlement},0) - BLANKVALUE({!Cards.unitsConsumed},0)),0))</expression>
+    </formulas>
+    <formulas>
+        <name>fTotUsedFmt</name>
+        <dataType>String</dataType>
+        <expression>IF(LEN({!fTotUsedTxt})&gt;=10, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), IF(LEN({!fTotUsedTxt})&gt;=7, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), IF(LEN({!fTotUsedTxt})&gt;=4, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), {!fTotUsedTxt})))</expression>
+    </formulas>
+    <formulas>
+        <name>fTotUsedTxt</name>
+        <dataType>String</dataType>
+        <expression>TEXT(ROUND(BLANKVALUE({!Cards.unitsConsumed},0),0))</expression>
+    </formulas>
+    <formulas>
         <description>TEMPLATE: Entitlement / Consumed / Remaining tiles plus the total progress bar.</description>
         <name>fTotalCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;tr&gt;&lt;td class=&apos;row-pad&apos; style=&apos;padding:10px 12px 0 12px&apos;&gt;&lt;table cellpadding=&apos;0&apos; cellspacing=&apos;0&apos; width=&apos;100%&apos;&gt;&lt;tr&gt;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:12px;line-height:16px;color:#5b6676&apos;&gt;Entitlement&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px&apos;&gt;&quot; &amp; {!fTotEntFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:12px;line-height:16px;color:#5b6676&apos;&gt;Consumed&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px&apos;&gt;&quot; &amp; {!fTotUsedFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:12px;line-height:16px;color:#5b6676&apos;&gt;Remaining&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px&apos;&gt;&quot; &amp; {!fTotRemFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class=&apos;bar-pad&apos; style=&apos;padding:12px 16px 14px 16px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:10px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fTotalColor} &amp; &quot;;height:10px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fTotalPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
+        <expression>&quot;&lt;tr&gt;&lt;td class='row-pad' style='padding:10px 12px 0 12px'&gt;&lt;table cellpadding='0' cellspacing='0' width='100%'&gt;&lt;tr&gt;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:12px;line-height:16px;color:#5b6676'&gt;Entitlement&lt;/div&gt;&lt;div class='t-val tv' style='font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px'&gt;&quot; &amp; {!fTotEntFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:12px;line-height:16px;color:#5b6676'&gt;Consumed&lt;/div&gt;&lt;div class='t-val tv' style='font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px'&gt;&quot; &amp; {!fTotUsedFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:12px;line-height:16px;color:#5b6676'&gt;Remaining&lt;/div&gt;&lt;div class='t-val tv' style='font-size:19px;line-height:24px;font-weight:bold;color:#14335f;margin-top:6px'&gt;&quot; &amp; {!fTotRemFmt} &amp; &quot;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td class='bar-pad' style='padding:12px 16px 14px 16px'&gt;&lt;div class='track' style='background-color:#e3e8ef;border-radius:6px;height:10px'&gt;&lt;div style='background-color:&quot; &amp; {!fTotalColor} &amp; &quot;;height:10px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fTotalPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px'&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fTotalColor</name>
@@ -1639,39 +1629,20 @@
         <expression>AND({!Get_Tracker.Total_Email_Sent__c}, {!fTotalHasLimit}, {!fTotalHasEnt}, {!fTotalPct} &lt; MAX(0, {!Get_Tracker.Total_Threshold_Percent__c} - {!cTotalHysteresis}))</expression>
     </formulas>
     <formulas>
-        <name>fTotEntFmt</name>
-        <dataType>String</dataType>
-        <expression>IF(LEN({!fTotEntTxt})&gt;=10, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), IF(LEN({!fTotEntTxt})&gt;=7, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotEntTxt},LEN({!fTotEntTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), IF(LEN({!fTotEntTxt})&gt;=4, LEFT({!fTotEntTxt},LEN({!fTotEntTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotEntTxt},3), {!fTotEntTxt})))</expression>
-    </formulas>
-    <formulas>
-        <name>fTotEntTxt</name>
-        <dataType>String</dataType>
-        <expression>TEXT(ROUND(BLANKVALUE({!Cards.totalEntitlement},0),0))</expression>
-    </formulas>
-    <formulas>
-        <name>fTotRemFmt</name>
-        <dataType>String</dataType>
-        <expression>IF(LEN({!fTotRemTxt})&gt;=10, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), IF(LEN({!fTotRemTxt})&gt;=7, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotRemTxt},LEN({!fTotRemTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), IF(LEN({!fTotRemTxt})&gt;=4, LEFT({!fTotRemTxt},LEN({!fTotRemTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotRemTxt},3), {!fTotRemTxt})))</expression>
-    </formulas>
-    <formulas>
-        <name>fTotRemTxt</name>
-        <dataType>String</dataType>
-        <expression>TEXT(ROUND(MAX(0, BLANKVALUE({!Cards.totalEntitlement},0) - BLANKVALUE({!Cards.unitsConsumed},0)),0))</expression>
-    </formulas>
-    <formulas>
-        <name>fTotUsedFmt</name>
-        <dataType>String</dataType>
-        <expression>IF(LEN({!fTotUsedTxt})&gt;=10, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-9) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-8,3) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), IF(LEN({!fTotUsedTxt})&gt;=7, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-6) &amp; &quot;,&quot; &amp; MID({!fTotUsedTxt},LEN({!fTotUsedTxt})-5,3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), IF(LEN({!fTotUsedTxt})&gt;=4, LEFT({!fTotUsedTxt},LEN({!fTotUsedTxt})-3) &amp; &quot;,&quot; &amp; RIGHT({!fTotUsedTxt},3), {!fTotUsedTxt})))</expression>
-    </formulas>
-    <formulas>
-        <name>fTotUsedTxt</name>
-        <dataType>String</dataType>
-        <expression>TEXT(ROUND(BLANKVALUE({!Cards.unitsConsumed},0),0))</expression>
-    </formulas>
-    <formulas>
         <name>fWeekClosed</name>
         <dataType>Boolean</dataType>
         <expression>IF(ISBLANK({!Get_Tracker.Week_Start__c}), false, {!Get_Tracker.Week_Start__c} &lt; {!fWeekStart})</expression>
+    </formulas>
+    <formulas>
+        <description>Monday of the current week (1900-01-01 was a Monday).</description>
+        <name>fWeekStart</name>
+        <dataType>Date</dataType>
+        <expression>{!varRunDate} - MOD({!varRunDate} - DATE(1900, 1, 1), 7)</expression>
+    </formulas>
+    <formulas>
+        <name>fWeekStartInit</name>
+        <dataType>Date</dataType>
+        <expression>IF(ISBLANK({!Get_Tracker.Week_Start__c}), {!fWeekStart}, {!Get_Tracker.Week_Start__c})</expression>
     </formulas>
     <formulas>
         <name>fWeeklyAbsFmt</name>
@@ -1733,13 +1704,7 @@
         <description>TEMPLATE: This week tile for point-in-time cards: signed net change, no limit bar.</description>
         <name>fWeeklyPitCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This week&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f&apos;&gt;&quot; &amp; {!fWeeklySign} &amp; {!fWeeklyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
-    </formulas>
-    <formulas>
-        <description>Value to store in Weekly_Email_Sent__c: stays true if already true, becomes true when Weekly tripped now.</description>
-        <name>fWeeklySentNew</name>
-        <dataType>Boolean</dataType>
-        <expression>OR({!Get_Tracker.Weekly_Email_Sent__c}, {!fWeeklyTrig})</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;This week&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:#14335f'&gt;&quot; &amp; {!fWeeklySign} &amp; {!fWeeklyAbsFmt} &amp; &quot;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;Net change&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <description>Sign shown in front of a net change.</description>
@@ -1751,7 +1716,7 @@
         <description>TEMPLATE: This week tile for cumulative cards (label, value / limit, mini bar, percent line).</description>
         <name>fWeeklyStdCell</name>
         <dataType>String</dataType>
-        <expression>&quot;&lt;td class=&apos;tcell&apos; width=&apos;33%&apos; valign=&apos;top&apos; style=&apos;padding:0 4px&apos;&gt;&lt;div class=&apos;tile&apos; style=&apos;background-color:#f3f4f8;border-radius:8px;padding:10px 12px&apos;&gt;&lt;div class=&apos;t-muted tl&apos; style=&apos;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676&apos;&gt;This week&lt;/div&gt;&lt;div class=&apos;t-val tv&apos; style=&apos;font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fWeeklyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;&apos;&gt;&quot; &amp; {!fWeeklyFmt} &amp; IF({!fWeeklyHasLimit}, &quot; &lt;span class=&apos;t-muted&apos; style=&apos;font-size:12px;font-weight:normal;color:#5b6676&apos;&gt;/ &quot; &amp; {!fWeeklyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fWeeklyHasLimit}, &quot;&lt;div style=&apos;margin-top:8px&apos;&gt;&lt;div class=&apos;track&apos; style=&apos;background-color:#e3e8ef;border-radius:6px;height:8px&apos;&gt;&lt;div style=&apos;background-color:&quot; &amp; {!fWeeklyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fWeeklyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px&apos;&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:6px;color:#5b6676&apos;&gt;&lt;b style=&apos;color:&quot; &amp; {!fWeeklyColor} &amp; &quot;&apos;&gt;&quot; &amp; IF({!fWeeklyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fWeeklyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fWeeklyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class=&apos;t-muted ts&apos; style=&apos;font-size:12px;line-height:16px;margin-top:8px;color:#5b6676&apos;&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
+        <expression>&quot;&lt;td class='tcell' width='33%' valign='top' style='padding:0 4px'&gt;&lt;div class='tile' style='background-color:#f3f4f8;border-radius:8px;padding:10px 12px'&gt;&lt;div class='t-muted tl' style='font-size:11px;line-height:14px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#5b6676'&gt;This week&lt;/div&gt;&lt;div class='t-val tv' style='font-size:17px;line-height:22px;font-weight:bold;margin-top:6px;color:&quot; &amp; IF({!fWeeklyOver}, &quot;#b3261e&quot;, &quot;#14335f&quot;) &amp; &quot;'&gt;&quot; &amp; {!fWeeklyFmt} &amp; IF({!fWeeklyHasLimit}, &quot; &lt;span class='t-muted' style='font-size:12px;font-weight:normal;color:#5b6676'&gt;/ &quot; &amp; {!fWeeklyThrFmt} &amp; &quot;&lt;/span&gt;&quot;, &quot;&quot;) &amp; &quot;&lt;/div&gt;&quot; &amp; IF({!fWeeklyHasLimit}, &quot;&lt;div style='margin-top:8px'&gt;&lt;div class='track' style='background-color:#e3e8ef;border-radius:6px;height:8px'&gt;&lt;div style='background-color:&quot; &amp; {!fWeeklyColor} &amp; &quot;;height:8px;width:&quot; &amp; TEXT(MIN(100, ROUND({!fWeeklyPct}, 1))) &amp; &quot;%;border-radius:6px;font-size:1px;line-height:1px'&gt;&amp;nbsp;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:6px;color:#5b6676'&gt;&lt;b style='color:&quot; &amp; {!fWeeklyColor} &amp; &quot;'&gt;&quot; &amp; IF({!fWeeklyOver}, &quot;&amp;#9650; &quot;, &quot;&quot;) &amp; TEXT(ROUND({!fWeeklyPct}, 0)) &amp; &quot;%&lt;/b&gt;&quot; &amp; IF({!fWeeklyOver}, &quot; over limit&quot;, &quot; of limit&quot;) &amp; &quot;&lt;/div&gt;&quot;, &quot;&lt;div class='t-muted ts' style='font-size:12px;line-height:16px;margin-top:8px;color:#5b6676'&gt;No limit set&lt;/div&gt;&quot;) &amp; &quot;&lt;/div&gt;&lt;/td&gt;&quot;</expression>
     </formulas>
     <formulas>
         <name>fWeeklyThrFmt</name>
@@ -1773,17 +1738,6 @@
         <name>fWeeklyTxt</name>
         <dataType>String</dataType>
         <expression>TEXT(ROUND(BLANKVALUE({!Get_Tracker.Weekly_Consumed__c},0),0))</expression>
-    </formulas>
-    <formulas>
-        <description>Monday of the current week (1900-01-01 was a Monday).</description>
-        <name>fWeekStart</name>
-        <dataType>Date</dataType>
-        <expression>{!varRunDate} - MOD({!varRunDate} - DATE(1900, 1, 1), 7)</expression>
-    </formulas>
-    <formulas>
-        <name>fWeekStartInit</name>
-        <dataType>Date</dataType>
-        <expression>IF(ISBLANK({!Get_Tracker.Week_Start__c}), {!fWeekStart}, {!Get_Tracker.Week_Start__c})</expression>
     </formulas>
     <interviewLabel>Consumption Tracker {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Consumption Tracker</label>
