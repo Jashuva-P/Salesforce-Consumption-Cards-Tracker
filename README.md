@@ -4,13 +4,13 @@ Salesforce components for the Consumption Cards Tracker, in Salesforce DX source
 
 The tracker is a scheduled flow that reads Digital Wallet consumption cards 4 times a day (every 6 hours), stores daily, weekly and monthly consumption on a custom setting, and sends email alerts:
 
-| Email | Sent when | Re-armed when |
+| Email | Sent when | Re-armed (sent flag cleared) when |
 |---|---|---|
-| **Daily Consumption Report** | A day closes | Every day |
-| **Consumption Threshold Alert** (Daily / Weekly / Monthly) | Consumption goes above the card's daily, weekly or monthly threshold | New day (Daily), new week (Weekly), new month (Monthly), or entitlement renewal |
-| **Total Entitlement Threshold Alert** | Total usage reaches `Total_Threshold_Percent__c` | Usage drops 3 points below the threshold, or entitlement renewal |
+| **Daily Consumption Report** | A day closes (once a day, no sent flag) | Not applicable |
+| **Consumption Threshold Alert** (Daily / Weekly / Monthly) | Every run while consumption is above the card's threshold and the sent flag is unticked | New day (Daily), new week or month (Weekly), new month (Monthly), or entitlement renewal |
+| **Total Entitlement Threshold Alert** | Every run while total usage is at or above `Total_Threshold_Percent__c` and the sent flag is unticked | Usage drops more than 3 points below the threshold, or entitlement renewal |
 
-Each alert type is sent once per period. The `*_Email_Sent__c` checkboxes on the tracker record track what has already been sent.
+Threshold alerts **repeat every 6 hours** until you tick the matching `*_Email_Sent__c` checkbox on the tracker record. The flow never ticks these boxes; it only clears them.
 
 ## Components
 
@@ -18,7 +18,7 @@ Each alert type is sent once per period. The `*_Email_Sent__c` checkboxes on the
 |---|---|
 | Flow | `Consumption_Tracker`, `Generic_String_Splitter` |
 | Custom Setting | `Card_Consumption_Tracker__c` |
-| Custom Labels | `ABSYZ_Daily_Consumption_Tracker_Email_Recipients`, `ABSYZ_Consumption_Threshold_Alert_Recipients`, `Credit_Consumption_Tracker_Test_Mode` |
+| Custom Labels | `Credit_Daily_Consumption_Tracker_Email_Recipients`, `Credit_Consumption_Threshold_Alert_Recipients`, `Credit_Consumption_Tracker_Test_Mode` |
 | Permission Set | `Credit_Consumption_Tracker_Access` |
 
 Key fields on `Card_Consumption_Tracker__c`:
@@ -26,10 +26,10 @@ Key fields on `Card_Consumption_Tracker__c`:
 - **Identity:** `Card_API_Name__c`, `Card_Name__c`, `Is_Active__c`, `Is_Test__c`, `Is_Point_In_Time__c`
 - **Thresholds:** `Daily_Threshold__c`, `Weekly_Threshold__c`, `Monthly_Threshold__c` (blank or 0 means no limit), `Total_Threshold_Percent__c` (blank or 0 disables the Total alert)
 - **Email switches:** `Daily_Email_Enabled__c`, `Weekly_Email_Enabled__c`, `Monthly_Email_Enabled__c`, `Total_Email_Enabled__c`
-- **Sent flags:** `Daily_Email_Sent__c`, `Weekly_Email_Sent__c`, `Monthly_Email_Sent__c`, `Total_Email_Sent__c`
+- **Sent flags (ticked by you to stop an alert):** `Daily_Email_Sent__c`, `Weekly_Email_Sent__c`, `Monthly_Email_Sent__c`, `Total_Email_Sent__c`
 - **Managed by the flow:** `*_Consumed__c`, `*_Baseline__c`, `Last_Snapshot__c`, `Day_Start__c`, `Week_Start__c`, `Month_Start__c`
 
-> `Total_Threshold_Percent__c` is a Percent(16,2) field. Enter it as a whole percentage, for example `85` for 85%.
+> `Total_Threshold_Percent__c` must have enough precision to hold a value such as `85` (for example Number(5,2) or Percent). A Number(3,2) field only holds values up to 9.99.
 
 ## 1. Pull and deploy from Git
 
@@ -45,21 +45,21 @@ Deploy the source folder:
 sf project deploy start --source-dir force-app --target-org <alias>
 ```
 
-The flow is deployed with status **Draft**. It does nothing until you complete the setup below and activate it.
+`Consumption_Tracker` is deployed with status **Draft**. It does nothing until you complete the setup below and activate it.
 
 ## 2. Salesforce setup and configuration
 
 Complete these steps in the target org after the deployment.
 
-1. **Check the sender**
-   - The emails are sent as the **Default Workflow User** (see step 8), so they come from that user's email address. No org-wide address is needed.
-   - Make sure that user has a valid email address.
+1. **Check the email settings**
+   - The flow sends all emails from the **Default Workflow User** (see step 7). Make sure that user has a valid email address.
+   - Go to Setup → **Deliverability** and check that **Access level** is **All email**.
 
 2. **Set the custom label values**
    - Go to Setup → **Custom Labels**.
-   - `ABSYZ_Daily_Consumption_Tracker_Email_Recipients`: comma-separated recipients of the daily report.
-   - `ABSYZ_Consumption_Threshold_Alert_Recipients`: comma-separated recipients of both threshold alert emails.
-   - `Credit_Consumption_Tracker_Test_Mode`: set to `false` for normal operation (see **Test mode** below).
+   - `Credit_Daily_Consumption_Tracker_Email_Recipients`: comma-separated recipients of the daily report.
+   - `Credit_Consumption_Threshold_Alert_Recipients`: comma-separated recipients of both threshold alert emails.
+   - `Credit_Consumption_Tracker_Test_Mode`: set to `false` for normal operation. **The label is deployed as `true`**, so you must change it.
 
 3. **Open Developer Console**
    - Click the Gear icon (Setup) at the top-right corner of the page, then click **Developer Console**. It opens in a new window.
@@ -75,60 +75,62 @@ Complete these steps in the target org after the deployment.
      - both **active**, with all four email switches on, `Total_Threshold_Percent__c = 85` and all sent flags off
      - `Is_Point_In_Time__c = true` for `DataStorageCard` only
      - display names: Customer Experience Intelligence, Data Storage Card, Einstein AI - Einstein 1, Flex Credits, Platform Services Card
-   - Daily, Weekly and Monthly thresholds are left blank. You set them in step 10.
+   - Daily, Weekly and Monthly thresholds are left blank. You set them in step 9.
 
-6. **Run in dry-run mode first**
-   - Make sure `DRY_RUN` is `true` (`Boolean DRY_RUN = true;`).
-   - If the window only contains this script, click **Execute**. If it contains other code, select only the newly pasted script and click **Execute Highlighted**.
-   - Open the resulting log in the **Logs** tab, select **Debug Only**, and verify there are no errors and that the expected record count is printed (2 records per card).
+6. **Run the script**
+   - **Dry run first:** make sure `DRY_RUN` is `true` (`Boolean DRY_RUN = true;`), then click **Execute** (or select only the script and click **Execute Highlighted** if the window contains other code). Open the log in the **Logs** tab, select **Debug Only**, and verify there are no errors and the expected record count is printed (2 records per card).
+   - **Live run:** open the Execute Anonymous window again, change `DRY_RUN` to `false` and execute. Confirm in the log that every record shows `CREATED`.
 
-7. **Run live execution**
-   - Return to **Debug** → **Open Execute Anonymous Window**.
-   - Change `DRY_RUN` to `false`.
-   - Click **Execute**, or select only the script and click **Execute Highlighted** if the window contains other code.
-   - Open the latest log and select **Debug Only** to confirm every record shows `CREATED`.
-
-8. **Identify the Default Workflow User**
+7. **Identify the Default Workflow User**
    - Go to Setup → **Process Automation Settings**.
    - Note the user in the **Default Workflow User** field. The scheduled flow runs as this user.
 
-9. **Assign the permission set to the Default Workflow User**
+8. **Assign the permission set**
    - Go to Setup → **Permission Sets** and open **Credit_Consumption_Tracker_Access**.
-   - Confirm it gives read and edit access to the `Card_Consumption_Tracker__c` custom setting and all its fields, including the email switch, sent flag and `Total_Threshold_Percent__c` fields.
-   - Click **Manage Assignments** → **Add Assignment**, select the Default Workflow User from step 8, click **Next**, then **Assign**.
+   - Confirm that **Custom Setting Definitions** includes `Card_Consumption_Tracker__c`.
+   - Click **Manage Assignments** → **Add Assignment**, select the Default Workflow User from step 7, click **Next**, then **Assign**.
+   - Anyone who will tick the sent flags needs access to manage the custom setting records.
 
-10. **Calculate averages and set the thresholds**
-    - Click the App Launcher (9-dots icon), search for **Consumption Cards** and open it.
-    - For each card, review the usage data and calculate the average daily, weekly and monthly consumption.
-    - Go to Setup → **Custom Settings** → **Card Consumption Tracker** → **Manage**.
-    - Click **Edit** next to each card record and set **Daily Threshold**, **Weekly Threshold** and **Monthly Threshold** from those averages.
-    - Optionally adjust **Total Threshold Percent** (default 85) and turn individual email switches off for cards that should not alert.
-    - Click **Save**. Do this for the real records. The test records are covered under **Test mode**.
+9. **Calculate averages and set the thresholds**
+   - Click the App Launcher (9-dots icon), search for **Consumption Cards** and open it.
+   - For each card, review the usage data and calculate the average daily, weekly and monthly consumption.
+   - Go to Setup → **Custom Settings** → **Card Consumption Tracker** → **Manage**.
+   - Click **Edit** next to each card record and set **Daily Threshold**, **Weekly Threshold** and **Monthly Threshold** from those averages.
+   - Optionally adjust **Total Threshold Percent** (default 85) and turn individual email switches off for cards that should not alert.
+   - Leave all **Email Sent** boxes unticked.
+   - Click **Save**. Do this for the real records. The test records are covered under **Test mode**.
 
-11. **Verify and activate the flows**
+10. **Verify and activate the flows**
     - Go to Setup → **Flows**.
-    - Open **Generic_String_Splitter** and **Consumption_Tracker**, and check the status of each. Both are deployed as Draft.
-    - Open each flow and click **Activate** at the top-right corner. Activate `Generic_String_Splitter` first.
+    - Check that **Generic_String_Splitter** is **Active**. Activate it if it is not.
+    - Open **Consumption_Tracker** and click **Activate**.
+    - If you are replacing an older version, delete its paused interviews (Setup → **Paused Flow Interviews**). They keep running the old logic.
 
 ## 3. How alerts behave
 
 - The flow starts at 06:00 UTC and runs 4 times, 6 hours apart. The first run waits 1 minute so the callout runs in a new transaction.
-- **Daily, Weekly and Monthly alerts** need the card to be active, its email switch on, a threshold above 0, consumption above the threshold, and the matching sent flag false. One email row per card is sent even if several periods are exceeded, and every tripped period gets its sent flag set.
-- **Total alert** needs the card to be active, `Total_Email_Enabled__c` on, `Total_Threshold_Percent__c` above 0, total usage at or above it, and `Total_Email_Sent__c` false. It is sent as a separate email.
+- **Daily, Weekly and Monthly alerts** need the card to be active, its email switch on, a threshold above 0, consumption above the threshold, and the matching sent flag unticked. Point-in-time cards never get these alerts.
+- One email row per card is sent even if several periods are exceeded. The row names only the periods that are exceeded and not yet ticked.
+- **Total alert** needs the card to be active, `Total_Email_Enabled__c` on, `Total_Threshold_Percent__c` above 0, total usage at or above it, and `Total_Email_Sent__c` unticked. It is sent as a separate email.
+- **To stop an alert**, edit the card's record and tick the matching sent flag. It takes effect from the next run. Ticking one flag does not stop the other alerts.
 - **Sent flags are cleared by the flow:**
   - `Daily_Email_Sent__c`: new day, new week, new month, or entitlement renewal
   - `Weekly_Email_Sent__c`: new week, new month, or entitlement renewal
   - `Monthly_Email_Sent__c`: new month, or entitlement renewal
-  - `Total_Email_Sent__c`: usage drops below the threshold minus 3 points, or entitlement renewal
+  - `Total_Email_Sent__c`: usage drops more than 3 points below the threshold, or entitlement renewal
+- A new month also restarts the weekly count, even mid-week.
+- A period alert stops when its period closes, even if the flag was never ticked. A limit crossed after the 18:00 UTC run and before the day changes is not alerted by email.
 - Period rollovers are detected on the first run after the date changes, using the Default Workflow User's time zone.
 
 ## 4. Test mode
 
-Test mode changes only which records the flow reads: with `Credit_Consumption_Tracker_Test_Mode` set to `true` the flow uses the records with `Is_Test__c = true` instead of the real ones, and email subjects get a `[TEST]` prefix. Everything else behaves exactly as in a real run, including the 6-hour waits and the sent flags.
+Test mode changes only which records the flow reads: with `Credit_Consumption_Tracker_Test_Mode` set to `true` the flow uses the records with `Is_Test__c = true` instead of the real ones, and email subjects get a `[TEST]` prefix. Everything else behaves exactly as in a real run, including the 6-hour waits, the repeating alerts and the sent flags. **Test emails go to the same recipients as real emails.**
 
 To test:
 
-1. Set the test records' thresholds low enough for a breach, and uncheck their `*_Email_Sent__c` flags.
-2. Set `Credit_Consumption_Tracker_Test_Mode` to `true`.
-3. Run the flow and check the `[TEST]` emails. A full run takes about 18 hours.
-4. Set the label back to `false`.
+1. Set the test records' thresholds low enough for a breach, and untick their `*_Email_Sent__c` flags.
+2. Set the recipient labels to your own address.
+3. Set `Credit_Consumption_Tracker_Test_Mode` to `true`.
+4. Run the flow and check the `[TEST]` emails. A full run takes about 18 hours. Each breach should be emailed again on the next run.
+5. Tick a sent flag and check that its alert is not included in the following run.
+6. Restore the recipient labels and set the test mode label back to `false`.
